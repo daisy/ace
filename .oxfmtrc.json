@@ -1,0 +1,5 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "singleQuote": true,
+  "ignorePatterns": ["*", "!packages/", "!packages/*/", "!packages/*/gen-js/", "!packages/*/gen-js/*/", "!packages/*/gen-js/*/*/", "!packages/*/gen-js/**/*.js"]
+}
