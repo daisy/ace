@@ -2,7 +2,7 @@
   "name": "@daisy/ace-core",
   "version": "1.4.7-alpha.1",
   "engines": {
-    "node": ">=20.0.0",
+    "node": ">=24.9.0",
     "yarn": "^1.22.0",
     "npm": ">=10.0.0"
   },
@@ -29,9 +29,9 @@
     "@daisy/ace-report": "1.4.7-alpha.1",
     "@daisy/ace-report-axe": "1.4.7-alpha.1",
     "@daisy/epub-utils": "1.4.7-alpha.1",
-    "@daisy/axe-core-for-ace": "4.11.2-canary.1",
+    "@daisy/axe-core-for-ace": "4.14.1-canary.1",
     "p-map": "^4.0.0",
-    "tmp": "^0.2.5",
+    "tmp": "^0.2.7",
     "winston": "^3.19.0"
   },
   "publishConfig": {

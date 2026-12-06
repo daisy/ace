@@ -2,7 +2,7 @@
   "name": "@daisy/jest-env-puppeteer",
   "version": "1.4.7-alpha.1",
   "engines": {
-    "node": ">=20.0.0",
+    "node": ">=24.9.0",
     "yarn": "^1.22.0",
     "npm": ">=10.0.0"
   },
@@ -23,8 +23,8 @@
   "license": "MIT",
   "main": "lib/index.js",
   "dependencies": {
-    "jest-environment-node": "^30.3.0",
-    "puppeteer": "^24.42.0"
+    "jest-environment-node": "^30.5.2",
+    "puppeteer": "^26.0.0"
   },
   "publishConfig": {
     "access": "public"

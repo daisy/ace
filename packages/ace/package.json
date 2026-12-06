@@ -2,7 +2,7 @@
   "name": "@daisy/ace",
   "version": "1.4.7-alpha.1",
   "engines": {
-    "node": ">=20.0.0",
+    "node": ">=24.9.0",
     "yarn": "^1.22.0",
     "npm": ">=10.0.0"
   },
@@ -44,7 +44,7 @@
     "@daisy/ace-cli": "1.4.7-alpha.1",
     "@daisy/ace-core": "1.4.7-alpha.1",
     "@daisy/ace-http": "1.4.7-alpha.1",
-    "electron": "^41.3.0"
+    "electron": "^45.6.1"
   },
   "publishConfig": {
     "access": "public"

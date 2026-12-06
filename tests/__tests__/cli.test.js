@@ -31,6 +31,9 @@ const cleanupElectronJestStderr = (str, lineBreaks) => {
     s = s.replace(/^.+(mach_port_rendezvous|child_thread_impl)\.cc.+$/gm, "");
     s = s.replace(/^.*Unable to revert mtime:.+$/gm, "");
     s = s.replace(/^.*task_policy_set TASK_CATEGORY_POLICY.+$/gm, "");
+    s = s.replace(/^.*Fontconfig warning:.+$/gm, ""); // sudo fc-cache -f -v
+    s = s.replace(/^.*NODE_OPTION.+$/gm, ""); // NODE_OPTIONS=--use-openssl-ca
+    s = s.replace(/^.*Failed to connect to the bus.+$/gm, ""); // DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS yarn test-electron[-cli]
     if (lineBreaks) s = s.replace(/\n/gm, " ");
     s = s.trim();
   }
@@ -144,11 +147,9 @@ describe("Running the CLI", () => {
         cwd: path.resolve(__dirname, "../data"),
       });
       const log = stripAnsi(stdout);
-      expect(
-        /^warn:\s+The SVG Content Documents in this EPUB will be ignored\./m.test(
-          log,
-        ),
-      ).toBe(true);
+      expect(/^warn:\s+The SVG Content Documents in this EPUB will be ignored\./m.test(log)).toBe(
+        true,
+      );
 
       expect(status).toBe(0);
     });
@@ -160,9 +161,7 @@ describe("Running the CLI", () => {
         cwd: path.resolve(__dirname, "../data"),
       });
       const log = stripAnsi(stdout);
-      expect(/^warn:\s+\[xmldom error\]	entity not found/m.test(log)).toBe(
-        false,
-      );
+      expect(/^warn:\s+\[xmldom error\]	entity not found/m.test(log)).toBe(false);
 
       expect(status).toBe(0);
     });

@@ -20,7 +20,7 @@ Under the hood, Ace currently runs the [axe engine for automated testing of HTML
 
 ## Getting started
 
- * Install Node.JS (version 6 or higher).
+ * Install Node.JS (version 24.9 or higher).
  * Install Ace with `npm install @daisy/ace -g`
 
 If everything went smoothly, you should now be able to run the `ace` command in your shell.

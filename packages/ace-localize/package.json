@@ -2,7 +2,7 @@
   "name": "@daisy/ace-localize",
   "version": "1.4.7-alpha.1",
   "engines": {
-    "node": ">=20.0.0",
+    "node": ">=24.9.0",
     "yarn": "^1.22.0",
     "npm": ">=10.0.0"
   },
@@ -23,7 +23,7 @@
   "license": "MIT",
   "main": "lib/localize.js",
   "dependencies": {
-    "i18next": "^26.0.7",
+    "i18next": "^26.7.2",
     "winston": "^3.19.0"
   },
   "publishConfig": {

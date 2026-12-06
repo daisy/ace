@@ -2,7 +2,7 @@
   "name": "@daisy/ace-logger",
   "version": "1.4.7-alpha.1",
   "engines": {
-    "node": ">=20.0.0",
+    "node": ">=24.9.0",
     "yarn": "^1.22.0",
     "npm": ">=10.0.0"
   },
@@ -24,8 +24,8 @@
   "main": "lib/index.js",
   "dependencies": {
     "@daisy/ace-config": "1.4.7-alpha.1",
-    "fs-extra": "^11.3.4",
-    "uuid": "^11.1.0",
+    "fs-extra": "^11.4.1",
+    "uuid": "^11.1.1",
     "winston": "^3.19.0"
   },
   "publishConfig": {

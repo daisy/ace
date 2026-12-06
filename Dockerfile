@@ -18,8 +18,8 @@
 
 # Debian Buster
 # GLIBC 2.28
-# FROM node:20-buster
-FROM node:20-slim
+# FROM node:24-buster
+FROM node:24-slim
 
 #ENTRYPOINT ["kill", "-s", "SIGKILL", "1"]
 
