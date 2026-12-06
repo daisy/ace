@@ -323,10 +323,26 @@ EpubParser.prototype.parseData = function(packageDocPath, epubDir) {
   this.links = parseLinks(doc, select);
   this.metadata = parseMetadata(doc, select, this);
 
+  // Index the manifest items by id once. One XPath query per spine item
+  // re-sorts the whole manifest into document order every time, which makes
+  // parsing quadratic in the manifest size (see #441).
+  // The first item wins for a duplicate id, as with the XPath query's [0].
+  const manifestItemsById = new Map();
+  select('/opf:package/opf:manifest/opf:item', doc).forEach((item) => {
+    const id = item.getAttribute('id');
+    if (id !== null && !manifestItemsById.has(id)) {
+      manifestItemsById.set(id, item);
+    }
+  });
+  const selectManifestItem = (id) => {
+    const item = manifestItemsById.get(`${id}`);
+    return item ? [item] : [];
+  };
+
   var spineContainsNavDoc = undefined;
   const spineItemIdrefs = select('/opf:package/opf:spine/opf:itemref/@idref', doc);
   spineItemIdrefs.forEach((idref) => {
-    const manifestItem = select(`/opf:package/opf:manifest/opf:item[@id='${idref.nodeValue}']`, doc);
+    const manifestItem = selectManifestItem(idref.nodeValue);
     if (manifestItem.length > 0) {
       const contentType = (manifestItem[0].getAttribute('media-type')||'').trim();
       if (this.contentDocMediaType === contentType) {
@@ -354,7 +370,7 @@ EpubParser.prototype.parseData = function(packageDocPath, epubDir) {
         }
 
         const moAttr = manifestItem[0].getAttribute('media-overlay');
-        const smilManifestItem = select(`/opf:package/opf:manifest/opf:item[@id='${moAttr}']`, doc);
+        const smilManifestItem = selectManifestItem(moAttr);
         if (smilManifestItem.length > 0) {
           spineItem.mediaOverlay = {};
           spineItem.mediaOverlay.smilRelPath = decodeURIComponent(smilManifestItem[0].getAttribute('href'));
