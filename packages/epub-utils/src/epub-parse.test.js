@@ -1,0 +1,120 @@
+'use strict';
+
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { EpubParser } = require('./epub-parse');
+
+// Synthetic, unzipped EPUB 3 packages written to a temp directory.
+
+const dirs = [];
+afterAll(() => dirs.forEach((dir) => fs.rmSync(dir, { recursive: true, force: true })));
+
+function write(root, relpath, text) {
+  const file = path.join(root, relpath);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, text);
+}
+
+function xhtml(title, ids) {
+  return '<?xml version="1.0" encoding="UTF-8"?>\n'
+    + `<html xmlns="http://www.w3.org/1999/xhtml"><head><title>${title}</title></head>`
+    + `<body>${ids.map(id => `<p id="${id}">x</p>`).join('')}</body></html>`;
+}
+
+const NAV = '<?xml version="1.0" encoding="UTF-8"?>\n'
+  + '<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">'
+  + '<head><title>Contents</title></head><body><nav epub:type="toc"><ol>'
+  + '<li><a href="c1.xhtml">One</a></li></ol></nav></body></html>';
+
+function makeEpub(manifest, spine, files) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ace-epub-parse-'));
+  dirs.push(root);
+  write(root, 'META-INF/container.xml',
+    '<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">'
+    + '<rootfiles><rootfile full-path="OEBPS/package.opf" media-type="application/oebps-package+xml"/></rootfiles></container>');
+  write(root, 'OEBPS/package.opf',
+    '<?xml version="1.0" encoding="UTF-8"?>\n'
+    + '<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid">'
+    + '<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">'
+    + '<dc:identifier id="uid">urn:uuid:00000000-0000-0000-0000-000000000000</dc:identifier>'
+    + '<dc:title>Synthetic</dc:title><dc:language>en</dc:language></metadata>'
+    + `<manifest>${manifest.join('')}</manifest><spine>${spine.join('')}</spine></package>`);
+  Object.keys(files).forEach((relpath) => write(root, `OEBPS/${relpath}`, files[relpath]));
+  return root;
+}
+
+describe('EpubParser spine and manifest lookup', () => {
+  test('resolves spine items through the manifest, in spine order', async () => {
+    const root = makeEpub(
+      [
+        '<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>',
+        '<item id="c1" href="c1.xhtml" media-type="application/xhtml+xml" media-overlay="mo1"/>',
+        '<item id="c2" href="c2.xhtml" media-type="application/xhtml+xml"/>',
+        '<item id="c3" href="c%203.xhtml" media-type="application/xhtml+xml"/>',
+        // Duplicate id (invalid, but possible): the first item wins.
+        '<item id="c2" href="duplicate.xhtml" media-type="application/xhtml+xml"/>',
+        '<item id="pic" href="pic.svg" media-type="image/svg+xml"/>',
+        '<item id="mo1" href="c1.smil" media-type="application/smil+xml"/>',
+        '<item id="img" href="img.png" media-type="image/png"/>',
+      ],
+      [
+        '<itemref idref="nav"/>', '<itemref idref="c3"/>', '<itemref idref="c1"/>',
+        '<itemref idref="c2"/>', '<itemref idref="pic"/>', '<itemref idref="missing"/>',
+      ],
+      {
+        'nav.xhtml': NAV,
+        'c1.xhtml': xhtml('One', ['a1', 'a2']),
+        'c2.xhtml': xhtml('Two', ['b1']),
+        'c 3.xhtml': xhtml('Three', []),
+        'duplicate.xhtml': xhtml('Duplicate', []),
+        'c1.smil': '<?xml version="1.0"?><smil xmlns="http://www.w3.org/ns/SMIL" version="3.0"><body>'
+          + '<par><text src="c1.xhtml#a1"/></par><par><text src="c1.xhtml#a2"/></par></body></smil>',
+      });
+
+    const parser = new EpubParser();
+    await parser.parse(root);
+
+    expect(parser.contentDocs.map(doc => [doc.relpath, doc.title])).toEqual([
+      ['nav.xhtml', 'Contents'],
+      ['c 3.xhtml', 'Three'],
+      ['c1.xhtml', 'One'],
+      ['c2.xhtml', 'Two'],
+    ]);
+    expect(parser.contentDocs[2].targetIDs.map(t => t.id)).toEqual(['a1', 'a2']);
+    expect(parser.contentDocs[2].mediaOverlay.smilRelPath).toBe('c1.smil');
+    expect(parser.contentDocs[2].mediaOverlay.smilRefs.map(ref => ref.src))
+      .toEqual(['c1.xhtml#a1', 'c1.xhtml#a2']);
+    expect(parser.contentDocs[3].mediaOverlay).toBeUndefined();
+    expect(parser.navDoc.relpath).toBe('nav.xhtml');
+    expect(parser.hasSVGContentDocuments).toBe(true);
+  });
+
+  test('parses a package with a large manifest in linear time', async () => {
+    // Before #441 was fixed this package took about a minute to parse,
+    // because each spine item ran its own XPath query over the manifest.
+    const SPINE = 200;
+    const IMAGES = 800;
+    const manifest = ['<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>'];
+    const spine = ['<itemref idref="nav"/>'];
+    const files = { 'nav.xhtml': NAV };
+    for (let i = 1; i <= SPINE; i++) {
+      manifest.push(`<item id="c${i}" href="c${i}.xhtml" media-type="application/xhtml+xml"/>`);
+      spine.push(`<itemref idref="c${i}"/>`);
+      files[`c${i}.xhtml`] = xhtml(`Chapter ${i}`, [`p${i}`]);
+    }
+    for (let i = 1; i <= IMAGES; i++) {
+      manifest.push(`<item id="img${i}" href="img${i}.png" media-type="image/png"/>`);
+    }
+    const root = makeEpub(manifest, spine, files);
+
+    const parser = new EpubParser();
+    const started = Date.now();
+    await parser.parse(root);
+    const elapsed = Date.now() - started;
+
+    expect(parser.contentDocs).toHaveLength(SPINE + 1);
+    expect(parser.contentDocs[SPINE].relpath).toBe(`c${SPINE}.xhtml`);
+    expect(elapsed).toBeLessThan(10000);
+  });
+});
