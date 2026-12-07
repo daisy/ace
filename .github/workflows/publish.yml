@@ -85,8 +85,8 @@ jobs:
       - name: YARN INSTALL and POSTINSTALL(s) (includes BUILD)
         run: rm -rf node_modules ; yarn install --frozen-lockfile --ignore-scripts --network-timeout 1000000 ; cd node_modules/electron ; yarn --verbose --network-timeout 1000000 run postinstall || node install.js ; cd ../.. ; cd node_modules/puppeteer ; rm -rf ~/.cache/puppeteer/ ; yarn --verbose --network-timeout 1000000 run postinstall ; cd ../.. ; yarn --verbose run postinstall ; ((npm exec --no --offline -- taze --fail-on-outdated --all --force --recursive --include-locked --concurrency 10 --loglevel debug --cwd . && npm exec --no --offline -- taze major --fail-on-outdated --all --force --recursive --include-locked --concurrency 10 --loglevel debug --cwd .) || echo OK)
         shell: bash
-        env:
-          DEBUG: "*"
+        #env:
+        #  DEBUG: "*"
         #POSTINSTALL ===> -run: yarn npmVersionsCheck && yarn build && yarn patchElectronJestRunner && yarn patchElectronJestRunner_
       - name: PACKAGE PUBLISH
         #env:
