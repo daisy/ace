@@ -2,6 +2,8 @@
 
 #set -euo pipefail
 
+yarn build
+
 for pkg in ./packages/*/; do
 
   echo "$pkg";
@@ -18,15 +20,16 @@ for pkg in ./packages/*/; do
   find "$dest" -type f ! -name '*.js' -delete
   find "$dest" -type d -empty -delete
 
-  rm -rf ./packages/ace-report/gen-js/report-template-assets || true
-  rm -rf ./packages/ace-core/gen-js/scripts || true
-
   ls -al -R "$dest"
 done
 
+rm -rf ./packages/ace-report/gen-js/report-template-assets || true
+rm -rf ./packages/ace-core/gen-js/scripts || true
+
+yarn fmt "packages/*/gen-js/**/*.js"
 node scripts/strip-comments.mjs
 
-yarn add -W -D codemod
+yarn --ignore-scripts add -W -D codemod
 for pkg in ./packages/*/; do
 
   echo "$pkg";

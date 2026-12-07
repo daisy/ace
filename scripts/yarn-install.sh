@@ -10,7 +10,7 @@ rm -rf node_modules
 yarn install --frozen-lockfile --ignore-scripts --network-timeout 1000000
 
 cd node_modules/electron
-DEBUG=* yarn --verbose --network-timeout 1000000 run postinstall
+DEBUG=* yarn --verbose --network-timeout 1000000 run postinstall || DEBUG=* node install.js
 cd ../..
 
 cd node_modules/puppeteer

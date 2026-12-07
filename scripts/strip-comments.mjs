@@ -5,7 +5,15 @@ import { minifySync } from "oxc-minify";
 const pattern = "packages/*/gen-js/**/*.js";
 
 for (const file of fs.globSync(pattern)) {
-  const code = fs.readFileSync(file, "utf8");
+  let code = fs.readFileSync(file, "utf8");
+
+  code = code.replace(/\/package(["|'])\)/, "/package.json$1)");
+  code = code.replace(/\/package(["|']);/, "/package.json$1 with { type: 'json' };");
+  code = code.replace(/\/defaults(["|'])\)/, "/defaults.json$1)");
+  code = code.replace(/\/defaults(["|']);/, "/defaults.json$1 with { type: 'json' };");
+  code = code.replace(/\/constants(["|'])\)/, "/constants.json$1)");
+  code = code.replace(/\/constants(["|']);/, "/constants.json$1 with { type: 'json' };");
+
   const result = minifySync(file, code, {
     compress: false,
     mangle: false,
