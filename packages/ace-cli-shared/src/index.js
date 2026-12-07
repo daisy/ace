@@ -101,21 +101,43 @@ const cli = meow(meowHelpMessage, meowOptions);
 async function run(axeRunner, exit, logFileName) {
 
   if (cli.flags.help) {
+    // await logger.telemetryAsync('ace_cli_help', {
+    //   puppeteer: !!axeRunner.puppeteer,
+    //   electron: !!axeRunner.electron,
+    // });
     cli.showHelp(0);
     return;
   }
 
   if (cli.flags.version) {
+    // await logger.telemetryAsync('ace_cli_version', {
+    //   puppeteer: !!axeRunner.puppeteer,
+    //   electron: !!axeRunner.electron,
+    // });
     cli.showVersion(2);
     return;
   }
 
   let timeBegin = process.hrtime();
-  function quit() {
+  async function quit(code, violations) {
     const timeElapsed = process.hrtime(timeBegin);
     const allowPerfReport = process.env.ACE_PERF; // !cli.flags.silent && cli.flags.verbose;
     if (allowPerfReport) console.log(`>>> ACE PERF: ${timeElapsed[0]} seconds + ${timeElapsed[1]} nanoseconds`);
-    exit(...arguments);
+    await logger.telemetryAsync('ace_cli_exit', {
+      puppeteer: !!axeRunner.puppeteer,
+      electron: !!axeRunner.electron,
+      // verbose: cli.flags.verbose || "N/A",
+      // silent: cli.flags.silent || "N/A",
+      // jobId: '' || "N/A",
+      // exiterror2: cli.flags.exiterror2 || "N/A",
+      // lang: cli.flags.lang || "N/A",
+      // timeout: cli.flags.timeout || "N/A",
+      doNotReportMedia: !!cli.flags.doNotReportMedia || (typeof process.env.ACE_DO_NOT_REPORT_MEDIA_RESOURCES !== "undefined" ? true : undefined) || "N/A",
+      duration: `${timeElapsed[0]}s + ${timeElapsed[1]}ns`,
+      run_error: typeof violations === "undefined" ? undefined : violations === null ? true : undefined,
+      run_violations: typeof violations === "undefined" ? undefined : violations === null ? undefined : !!violations,
+    });
+    exit(code);
   }
 
   logger.initLogger({ verbose: cli.flags.verbose, silent: cli.flags.silent, fileName: logFileName });
@@ -124,7 +146,8 @@ async function run(axeRunner, exit, logFileName) {
   if (cli.input.length === 0) {
     const res = await winston.logAndWaitFinish('error', 'Input required');
     console.log(cli.help);
-    quit(1);
+    // void quit(1)
+    quit(1).then(() => { /* noop */ }).catch((_err) => { /* noop */ }).finally(() => { /* noop */ });
     return;
   }
 
@@ -151,11 +174,24 @@ ${overrides.map(file => `  - ${file}`).join('\n')}
   Use option --force to override.
 `
         );
-        quit(1);
+        // void quit(1)
+        quit(1).then(() => { /* noop */ }).catch((_err) => { /* noop */ }).finally(() => { /* noop */ });
         return;
       }
     }
   }
+
+  // logger.telemetry('ace_cli_run', {
+  //   puppeteer: !!axeRunner.puppeteer,
+  //   electron: !!axeRunner.electron,
+  //   verbose: cli.flags.verbose || "N/A",
+  //   silent: cli.flags.silent || "N/A",
+  //   jobId: '' || "N/A",
+  //   lang: cli.flags.lang || "N/A",
+  //   timeout: cli.flags.timeout || "N/A",
+  //   doNotReportMedia: cli.flags.doNotReportMedia || "N/A",
+  //   exiterror2: cli.flags.exiterror2 || "N/A",
+  // });
 
   // finally, invoke Ace
   ace(cli.input[0], {
@@ -172,10 +208,17 @@ ${overrides.map(file => `  - ${file}`).join('\n')}
   }, axeRunner)
   .then(async (jobData) => {
     var reportJson = jobData[1];
+    const f = reportJson['earl:result']['earl:outcome'] === 'fail';
     // if there were violations from the validation process, return 2
-    const fail = (!!cli.flags.exiterror2 || cliConfig['return-2-on-validation-error']) && reportJson['earl:result']['earl:outcome'] === 'fail';
+    const fail = (!!cli.flags.exiterror2 || cliConfig['return-2-on-validation-error']) && f;
     const res = await winston.logAndWaitFinish('info', 'Closing logs.');
-    quit(fail ? 2 : 0);
+    // logger.telemetry('ace_cli_success', {
+    //   puppeteer: !!axeRunner.puppeteer,
+    //   electron: !!axeRunner.electron,
+    //   violations: f,
+    // });
+    // void quit(fail ? 2 : 0, f)
+    quit(fail ? 2 : 0, f).then(() => { /* noop */ }).catch((_err) => { /* noop */ }).finally(() => { /* noop */ });
   })
   .catch(async (err) => {
     winston.error(err.message ? err.message : err);
@@ -183,7 +226,15 @@ ${overrides.map(file => `  - ${file}`).join('\n')}
 
     const res = await winston.logAndWaitFinish('info', 'Closing logs.');
     console.log('Re-run Ace using the --verbose option to enable full debug logging.');
-    quit(1);
+    // logger.telemetry('ace_cli_error', {
+    //     puppeteer: !!axeRunner.puppeteer,
+    //     electron: !!axeRunner.electron,
+    //     // Could reveal user info (filesystem paths, home/username info), so we don't send.
+    //     // error: err.message ? err.message : String(err),
+    //   }
+    // );
+    // void quit(1, null)
+    quit(1, null).then(() => { /* noop */ }).catch((_err) => { /* noop */ }).finally(() => { /* noop */ });
   });
 }
 

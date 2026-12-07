@@ -9,6 +9,7 @@ let cliOption_MILLISECONDS_TIMEOUT_EXTENSION = undefined;
 function createAxeRunner(eventEmmitter, CONCURRENT_INSTANCES) {
 
     return {
+        electron: true,
         // setDoNotReportMedia: function () { cliOption_ACE_DO_NOT_REPORT_MEDIA_RESOURCES = true; },
         setTimeout: function (ms) {
           try {

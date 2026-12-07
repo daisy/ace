@@ -29,6 +29,7 @@ let cliOption_MILLISECONDS_TIMEOUT_EXTENSION = undefined;
 // let cliOption_ACE_DO_NOT_REPORT_MEDIA_RESOURCES = undefined;
 
 module.exports = {
+    puppeteer: true,
     // setDoNotReportMedia: function () { cliOption_ACE_DO_NOT_REPORT_MEDIA_RESOURCES = true; },
     setTimeout: function (ms) {
       try {

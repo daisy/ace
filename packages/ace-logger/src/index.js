@@ -8,7 +8,195 @@ const { v4: uuidv4 } = require('uuid');
 
 const defaults = require('./defaults');
 
+const pkg = require('@daisy/ace-meta/package');
+
+const os = require('os');
+
 const logConfig  = config.get('logging', defaults.logging);
+
+// Minimalist OpenPanel telemetry integration
+
+let _telemetryDisabled =
+  !!process.env.JEST_TESTS || // comment this to check telemetry during unit tests
+  process.env.DAISY_ACE_TELEMETRY === "0" || process.env.DAISY_ACE_TELEMETRY === "false"
+  || logConfig.DAISY_ACE_TELEMETRY === "0" || logConfig.DAISY_ACE_TELEMETRY === 0 || logConfig.DAISY_ACE_TELEMETRY === "false" || logConfig.DAISY_ACE_TELEMETRY === false;
+
+const { OpenPanel } = require('@openpanel/sdk');
+
+const https = require('https');
+
+// (0) HARD-CODED
+const OPENPANEL_TELEMETRY_URL = "https://api.openpanel.dev";
+const OPENPANEL_TELEMETRY_CLIENT_ID = "b759de45-21b7-4382-8897-4ac6625e70a3";
+const OPENPANEL_TELEMETRY_CLIENT_SECRET = "sec_819006vv0zx19713089w";
+
+let _OpenPanel_url = OPENPANEL_TELEMETRY_URL;
+let _OpenPanel_clientId = OPENPANEL_TELEMETRY_CLIENT_ID;
+let _OpenPanel_clientSecret = OPENPANEL_TELEMETRY_CLIENT_SECRET;
+
+// (1) ENV VARS
+let _OpenPanel_ENV = false;
+if (process.env.DAISY_ACE_OPENPANEL_TELEMETRY_CLIENT_ID && process.env.DAISY_ACE_OPENPANEL_TELEMETRY_CLIENT_SECRET) {
+  _OpenPanel_ENV = true;
+  _OpenPanel_clientId = process.env.DAISY_ACE_OPENPANEL_TELEMETRY_CLIENT_ID;
+  _OpenPanel_clientSecret = process.env.DAISY_ACE_OPENPANEL_TELEMETRY_CLIENT_SECRET;
+}
+if (process.env.DAISY_ACE_OPENPANEL_TELEMETRY_URL) {
+  _OpenPanel_ENV = true;
+  _OpenPanel_url = process.env.DAISY_ACE_OPENPANEL_TELEMETRY_URL;
+}
+
+// (2) JSON CONFIG
+let _OpenPanel_CONF = false;
+if (logConfig.DAISY_ACE_OPENPANEL_TELEMETRY_CLIENT_ID && logConfig.DAISY_ACE_OPENPANEL_TELEMETRY_CLIENT_SECRET) {
+  _OpenPanel_CONF = true;
+  _OpenPanel_clientId = logConfig.DAISY_ACE_OPENPANEL_TELEMETRY_CLIENT_ID;
+  _OpenPanel_clientSecret = logConfig.DAISY_ACE_OPENPANEL_TELEMETRY_CLIENT_SECRET;
+}
+if (logConfig.DAISY_ACE_OPENPANEL_TELEMETRY_URL) {
+  _OpenPanel_CONF = true;
+  _OpenPanel_url = logConfig.DAISY_ACE_OPENPANEL_TELEMETRY_URL;
+}
+
+// (3) JSON REMOTE
+let _OpenPanel_REMOTE = false;
+if (!_telemetryDisabled && !process.env.JEST_TESTS && !_OpenPanel_ENV && !_OpenPanel_CONF) {
+  const JSON_URL = 'https://raw.githubusercontent.com/daisy/ace/master/openpanel_telemetry.json';
+  try {
+    const req = https.request(JSON_URL, (res) => {
+        let data = '';
+        res.on('data', (chunk) => {
+            data += chunk;
+        });
+        res.on('end', async () => {
+            const httpOk = res.statusCode >= 200 && res.statusCode <= 299; // assumes HTTP req followed redirects 30x
+            if (httpOk && data && data.length) {
+                let jsonInfo = undefined;
+                try {
+                    jsonInfo = JSON.parse(data);
+                    if (jsonInfo.id === 'org.daisy.ace') {
+                      console.log(jsonInfo);
+
+                      if (jsonInfo.DAISY_ACE_OPENPANEL_TELEMETRY_CLIENT_ID && jsonInfo.DAISY_ACE_OPENPANEL_TELEMETRY_CLIENT_SECRET) {
+                        _OpenPanel_REMOTE = true;
+                        _OpenPanel_clientId = jsonInfo.DAISY_ACE_OPENPANEL_TELEMETRY_CLIENT_ID;
+                        _OpenPanel_clientSecret = jsonInfo.DAISY_ACE_OPENPANEL_TELEMETRY_CLIENT_SECRET;
+                      }
+                      if (jsonInfo.DAISY_ACE_OPENPANEL_TELEMETRY_URL) {
+                        _OpenPanel_url = jsonInfo.DAISY_ACE_OPENPANEL_TELEMETRY_URL;
+                      }
+                    }
+                } catch (err) {
+                    console.log(err);
+                    console.log(data);
+                }
+            }
+        });
+    });
+    req.on('error', (error) => {
+        console.error(error);
+    });
+    req.end();
+  } catch (err) {
+      console.log(err);
+  }
+}
+
+// trivial obfuscation (the "secret" is not actually secret as it is shipped/bundled in the client app or cli ... can be revoked remotely if abused)
+function deriveShift(clientId) {
+  let sum = 0;
+  for (let i = 0; i < clientId.length; i++) {
+    sum += clientId.charCodeAt(i);
+  }
+  // 1 - 25
+  return (sum % 25) + 1;
+}
+function shiftChar(char, shift) {
+  const code = char.charCodeAt(0);
+  // a-z
+  if (code >= 97 && code <= 122) {
+    return String.fromCharCode(((code - 97 + shift) % 26 + 26) % 26 + 97);
+  }
+  // 0-9: 48-57
+  if (code >= 48 && code <= 57) {
+    return String.fromCharCode(((code - 48 + shift) % 10 + 10) % 10 + 48);
+  }
+  return char;
+}
+function encode(secret, clientId) {
+  return "sec_" + secret.replace(/^sec_/, "")
+    .split("")
+    .map((char) => shiftChar(char, deriveShift(clientId)))
+    .join("");
+}
+function decode(encodedSecret, clientId) {
+  return "sec_" + encodedSecret.replace(/^sec_/, "")
+    .split("")
+    .map((char) => shiftChar(char, -deriveShift(clientId)))
+    .join("");
+}
+const _OpenPanel_url_INITIAL = _OpenPanel_url;
+const _OpenPanel_clientId_INITIAL = _OpenPanel_clientId;
+const _OpenPanel_clientSecret_INITIAL = _OpenPanel_clientSecret;
+let _openPanel = undefined;
+function resetOpenPanel() {
+  try {
+    _openPanel = _telemetryDisabled ? undefined : new OpenPanel({
+      apiUrl: _OpenPanel_url,
+      clientId: _OpenPanel_clientId,
+      clientSecret: decode(_OpenPanel_clientSecret, _OpenPanel_clientId),
+      filter: function() {
+        return !(_telemetryDisabled || process.env.DAISY_ACE_TELEMETRY === "0" || process.env.DAISY_ACE_TELEMETRY === "false");
+      },
+      // disabled: !(_telemetryDisabled || process.env.DAISY_ACE_TELEMETRY === "0" || process.env.DAISY_ACE_TELEMETRY === "false"),
+      // _openPanel.ready();
+    });
+    if (_openPanel) {
+      _openPanel.setGlobalProperties({
+        ace_version: pkg.version,
+        ace_app_gui: process.env.ACE_APP_GUI_LAUNCHER ? process.env.ACE_APP_GUI_LAUNCHER : "false",
+        os_platform: os.platform(),
+        os_type: os.type(),
+        os_release: os.release(),
+        os_version: os.version(),
+        os_architecture: os.arch(),
+        os_machine: os.machine(),
+        // node_environment: process.env.NODE_ENV !== 'development' ? 'prod?' : 'dev',
+      });
+    }
+  } catch (eer) {
+    console.log(eer);
+    _openPanel = undefined;
+  }
+}
+resetOpenPanel();
+
+const telemetryAsync_ = async function(evStr, obj, wait = true) {
+  if (_openPanel) {
+    if (_OpenPanel_url_INITIAL !== _OpenPanel_url || _OpenPanel_clientId_INITIAL !== _OpenPanel_clientId || _OpenPanel_clientSecret_INITIAL !== _OpenPanel_clientSecret) {
+      winston.debug("OpenPanel reset: ", `URL: ${_OpenPanel_url_INITIAL} => ${_OpenPanel_url}`, `CLIENT ID: ${_OpenPanel_clientId_INITIAL} => ${_OpenPanel_clientId}`, `SECRET: ${_OpenPanel_clientSecret_INITIAL} => ${_OpenPanel_clientSecret}`);
+      resetOpenPanel();
+    }
+    if (_openPanel) {
+      try {
+        if (wait) {
+          await _openPanel.track(evStr, obj);
+        } else {
+          // fire and forget
+          // void _openPanel.track(evStr, obj)
+          _openPanel.track(evStr, obj).then(() => { /* noop */ }).catch((_err) => { /* noop */ }).finally(() => { /* noop */ });
+        }
+      } catch (eer) {
+        console.log(eer);
+      }
+    }
+  }
+}
+module.exports.telemetryAsync = telemetryAsync_;
+module.exports.telemetry = function(evStr, obj) {
+  // void telemetryAsync(evStr, obj, false);
+  telemetryAsync_(evStr, obj, false).then(() => { /* noop */ }).catch((_err) => { /* noop */ }).finally(() => { /* noop */ });
+}
 
 const disableWinstonFileTransport = false; // (typeof process.env.JEST_TESTS !== "undefined") && process.platform === "win32";
 

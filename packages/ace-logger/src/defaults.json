@@ -2,6 +2,7 @@
   "logging": {
     "level": "info",
     "fileName": "ace.log",
-    "maxMinutes": 5
+    "maxMinutes": 5,
+    "DAISY_ACE_TELEMETRY": true
   }
 }
