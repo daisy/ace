@@ -14,6 +14,6 @@ module.exports = {
   ],
   testMatch: [
     "<rootDir>/tests/__tests__/**/*.js",
-    "<rootDir>/packages/**/src/**/(*.)+test.js",
+    "<rootDir>/packages/*/src/**/*.test.js",
   ],
 };
