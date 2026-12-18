@@ -31,7 +31,7 @@
     "npm": ">=10.0.0"
   },
   "devDependencies": {
-    "@babel/core": "^7.29.17",
+    "@babel/core": "^7.29.21",
     "@babel/preset-env": "^8.1.5",
     "@daisy/jest-env-puppeteer": "1.4.7-alpha.1",
     "@daisy/jest-puppeteer": "1.4.7-alpha.1",
@@ -49,15 +49,15 @@
     "json-diff": "^1.0.6",
     "micromatch": "^4.0.8",
     "mkdirp": "^3.0.1",
-    "oxc-minify": "^0.162.0",
-    "oxfmt": "^0.82.0",
-    "oxlint": "^1.97.0",
-    "rimraf": "^6.1.4",
+    "oxc-minify": "^0.163.0",
+    "oxfmt": "^0.83.0",
+    "oxlint": "^1.98.0",
+    "rimraf": "^6.1.5",
     "strip-ansi": "^6.0.1",
     "taze": "^21.3.0"
   },
   "resolutions": {
-    "electron": "^45.6.1",
+    "electron": "^45.8.2",
     "@jest/console": "^30.5.2",
     "@jest/transform": "^30.5.2",
     "jest": "^30.5.2",
