@@ -43,6 +43,8 @@ $ ace --version
 1.4.6
 ```
 
+If you experience network errors related to Puppeteer during installation - such as failed download of the Chrome executable on your computer - try setting the following environment variables: `PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true` (`1` instead of `true` also works) and `PUPPETEER_SKIP_DOWNLOAD=true` (`PUPPETEER_SKIP_FIREFOX_DOWNLOAD=true` for Firefox shouldn't be necessary). Skipping the Chrome / Chromium download will only affect the optional Puppeteer "Axe Runner" of Ace, you will still be able to use the default Electron "Axe Runner".
+
 {{% note %}}
 The installation process will write various files on your computer, notably to the Node modules repository (typically located in `/usr/local/lib/node_modules` on macOS and Unix). Depending on your operating system configuration, you may or may not have the permissions to write files to these locations.
 
