@@ -56,6 +56,39 @@ function EpubParser() {
   this.contentDocMediaType = "application/xhtml+xml";
 }
 
+function isContained(rootPath, candidatePath) {
+  const rel = path.relative(rootPath, candidatePath);
+  return rel !== '' && rel !== '..'
+    && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);
+}
+
+// Resolves an EPUB-internal reference relative to baseDir and verifies that
+// both the lexical path and its symlink-resolved target stay inside the
+// unzipped book directory, and that the target is a regular file.
+// Returns the resolved (non-canonical) path, or undefined when the reference
+// is invalid, escapes the root, is not a regular file, or does not exist.
+function containedFilePath(rootReal, rootLexical, baseDir, href) {
+  if (typeof href !== 'string' || href === '' || path.isAbsolute(href)) {
+    return undefined;
+  }
+  try {
+    const candidate = path.resolve(baseDir, href);
+    if (!isContained(rootLexical, candidate)) {
+      return undefined;
+    }
+    const real = fs.realpathSync(candidate);
+    if (!isContained(rootReal, real)) {
+      return undefined;
+    }
+    if (!fs.statSync(real).isFile()) {
+      return undefined;
+    }
+    return candidate;
+  } catch {
+    return undefined;
+  }
+}
+
 function parseNavDoc(fullpath, epubDir) {
   const content = fs.readFileSync(fullpath).toString();
   const doc = new DOMParser({onError:errorHandler}).parseFromString(removeUTF8BOM(content), 'application/xhtml+xml');
@@ -290,7 +323,9 @@ EpubParser.prototype.parse = function(epubDir) {
   winston.verbose(`at location '${epubDir}'`);
 
   return new Promise((resolve, reject) => {
-    const packageDocPath = this.calculatePackageDocPath(epubDir);
+    const rootLexical = path.resolve(epubDir);
+    const rootReal = fs.realpathSync(rootLexical);
+    const packageDocPath = this.calculatePackageDocPath(epubDir, rootReal, rootLexical);
     if (packageDocPath === '') {
       winston.error('Package document not found.');
       reject(new Error("Package document not found."));
@@ -300,12 +335,14 @@ EpubParser.prototype.parse = function(epubDir) {
       src: path.relative(epubDir, packageDocPath),
       path: packageDocPath,
     };
-    this.parseData(packageDocPath, epubDir);
+    this.parseData(packageDocPath, epubDir, rootReal, rootLexical);
     resolve(this);
   });
 }
 
-EpubParser.prototype.parseData = function(packageDocPath, epubDir) {
+EpubParser.prototype.parseData = function(packageDocPath, epubDir, rootReal, rootLexical) {
+  if (!rootLexical) rootLexical = path.resolve(epubDir);
+  if (!rootReal) rootReal = fs.realpathSync(rootLexical);
   const content = fs.readFileSync(packageDocPath).toString();
   const doc = new DOMParser({onError:errorHandler}).parseFromString(removeUTF8BOM(content), 'application/xml');
   const select = xpath.useNamespaces(
@@ -350,7 +387,10 @@ EpubParser.prototype.parseData = function(packageDocPath, epubDir) {
         var spineItem = new SpineItem();
         spineItem.relpath = decodeURIComponent(manifestItem[0].getAttribute('href'));
         // if (manifestItem[0].getAttribute('href').includes("%")) console.log(`${manifestItem[0].getAttribute('href')} ===> ${spineItem.relpath}`);
-        spineItem.filepath = path.join(path.dirname(packageDocPath), spineItem.relpath);
+        spineItem.filepath = containedFilePath(rootReal, rootLexical, path.dirname(packageDocPath), spineItem.relpath);
+        if (!spineItem.filepath) {
+          throw new Error(`Invalid spine item path "${spineItem.relpath}" in package document.`);
+        }
 
         const o = this.parseContentDocTitleAndIds(spineItem.filepath);
         spineItem.title = o.titleText;
@@ -374,9 +414,12 @@ EpubParser.prototype.parseData = function(packageDocPath, epubDir) {
         if (smilManifestItem.length > 0) {
           spineItem.mediaOverlay = {};
           spineItem.mediaOverlay.smilRelPath = decodeURIComponent(smilManifestItem[0].getAttribute('href'));
-          spineItem.mediaOverlay.smilFilePath = path.join(path.dirname(packageDocPath), spineItem.mediaOverlay.smilRelPath );
+          spineItem.mediaOverlay.smilFilePath = containedFilePath(rootReal, rootLexical, path.dirname(packageDocPath), spineItem.mediaOverlay.smilRelPath);
+          if (!spineItem.mediaOverlay.smilFilePath) {
+            throw new Error(`Invalid media overlay path "${spineItem.mediaOverlay.smilRelPath}" in package document.`);
+          }
           // spineItem.mediaOverlay.smilUrl = pathToFileURL(spineItem.mediaOverlay.smilFilePath).href;
-          spineItem.mediaOverlay.smilRefs = this.parseSmilRefs(spineItem.mediaOverlay.smilFilePath);
+          spineItem.mediaOverlay.smilRefs = this.parseSmilRefs(spineItem.mediaOverlay.smilFilePath, rootLexical);
         }
 
       } else if (!this.hasSVGContentDocuments && 'image/svg+xml' === contentType) {
@@ -391,7 +434,10 @@ EpubParser.prototype.parseData = function(packageDocPath, epubDir) {
                             + '/@href', doc);
   if (navDocRef.length > 0) {
     const navDocPath = decodeURIComponent(navDocRef[0].nodeValue);
-    const navDocFullPath = path.join(path.dirname(packageDocPath), navDocPath);
+    const navDocFullPath = containedFilePath(rootReal, rootLexical, path.dirname(packageDocPath), navDocPath);
+    if (!navDocFullPath) {
+      throw new Error(`Invalid navigation document path "${navDocPath}" in package document.`);
+    }
     this.navDoc = parseNavDoc(navDocFullPath, epubDir);
 
     this.navDoc.relpath = navDocPath;
@@ -425,7 +471,7 @@ EpubParser.prototype.parseData = function(packageDocPath, epubDir) {
   this.hasManifestFallbacks = select('/opf:package/opf:manifest/opf:item[@fallback]', doc).length > 0;
 };
 
-EpubParser.prototype.parseSmilRefs = function(filepath) {
+EpubParser.prototype.parseSmilRefs = function(filepath, rootLexical) {
   const content = fs.readFileSync(filepath).toString();
   const doc = new DOMParser({onError:errorHandler}).parseFromString(removeUTF8BOM(content), 'application/xml');
   const select = xpath.useNamespaces({smil: "http://www.w3.org/ns/SMIL", epub: "http://www.idpf.org/2007/ops"});
@@ -441,12 +487,19 @@ EpubParser.prototype.parseSmilRefs = function(filepath) {
     }
 
     const src = o.getAttribute("src");
+    const full = path.resolve(path.dirname(filepath), src);
+    // SMIL src values can include a #fragment and are not read from disk here,
+    // so only check lexically that the reference stays inside the EPUB.
+    if (rootLexical && !isContained(rootLexical, full)) {
+      winston.warn(`Ignoring SMIL reference outside the EPUB: "${src}" in "${path.basename(filepath)}".`);
+      return undefined;
+    }
     return {
       src,
-      full: path.join(path.dirname(filepath), src),
+      full,
       epubType
     };
-  });
+  }).filter(Boolean);
   // console.log(arr.length, JSON.stringify(smilRefs, null, 4));
 
   return smilRefs;
@@ -488,7 +541,9 @@ EpubParser.prototype.parseContentDocTitleAndIds = function(filepath) {
   };
 }
 
-EpubParser.prototype.calculatePackageDocPath = function(epubDir) {
+EpubParser.prototype.calculatePackageDocPath = function(epubDir, rootReal, rootLexical) {
+  if (!rootLexical) rootLexical = path.resolve(epubDir);
+  if (!rootReal) rootReal = fs.realpathSync(rootLexical);
   const containerFilePath = `${epubDir}/META-INF/container.xml`;
   const content = fs.readFileSync(containerFilePath).toString();
   const doc = new DOMParser({onError:errorHandler}).parseFromString(removeUTF8BOM(content), 'application/xml');
@@ -496,7 +551,12 @@ EpubParser.prototype.calculatePackageDocPath = function(epubDir) {
   const rootfiles = select('/ocf:container/ocf:rootfiles/ocf:rootfile[@media-type="application/oebps-package+xml"]/@full-path', doc);
   // just grab the first one as we're not handling the case of multiple renditions
   if (rootfiles.length > 0) {
-    return (path.join(epubDir, decodeURIComponent(rootfiles[0].nodeValue)));
+    const packageDocRelPath = decodeURIComponent(rootfiles[0].nodeValue);
+    const packageDocPath = containedFilePath(rootReal, rootLexical, epubDir, packageDocRelPath);
+    if (!packageDocPath) {
+      throw new Error(`Invalid package document path "${packageDocRelPath}" in container.xml.`);
+    }
+    return packageDocPath;
   }
   return '';
 }

@@ -5,6 +5,10 @@ const os = require('os');
 const path = require('path');
 const { EpubParser } = require('./epub-parse');
 
+if (process.env.JEST_TESTS) {
+  require('@daisy/ace-logger').initLogger({ silent: true, fileName: 'epub-parse-test.log' });
+}
+
 // Synthetic, unzipped EPUB 3 packages written to a temp directory.
 
 const dirs = [];
@@ -116,5 +120,147 @@ describe('EpubParser spine and manifest lookup', () => {
     expect(parser.contentDocs).toHaveLength(SPINE + 1);
     expect(parser.contentDocs[SPINE].relpath).toBe(`c${SPINE}.xhtml`);
     expect(elapsed).toBeLessThan(10000);
+  });
+});
+
+describe('EpubParser path containment', () => {
+  const cleanupFiles = [];
+  afterAll(() => cleanupFiles.forEach((file) => fs.rmSync(file, { force: true })));
+
+  function writeOutside(root, relpath, text) {
+    const name = `${path.basename(root)}-${relpath}`;
+    const file = path.join(root, '..', name);
+    fs.writeFileSync(file, text);
+    cleanupFiles.push(file);
+    return `../../${name}`;
+  }
+
+  const NAV_ITEM = '<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>';
+
+  test('accepts spine items that are outside the OPF directory but inside the EPUB', async () => {
+    const root = makeEpub(
+      [NAV_ITEM, '<item id="shared" href="../shared.xhtml" media-type="application/xhtml+xml"/>'],
+      ['<itemref idref="nav"/>', '<itemref idref="shared"/>'],
+      { 'nav.xhtml': NAV });
+    write(root, 'shared.xhtml', xhtml('Shared', ['s1']));
+
+    const parser = new EpubParser();
+    await parser.parse(root);
+
+    expect(parser.contentDocs.map(doc => [doc.relpath, doc.title])).toEqual([
+      ['nav.xhtml', 'Contents'],
+      ['../shared.xhtml', 'Shared'],
+    ]);
+    expect(parser.contentDocs[1].filepath).toBe(path.join(root, 'shared.xhtml'));
+  });
+
+  test('rejects spine item paths that escape the EPUB root', async () => {
+    const root = makeEpub(
+      [NAV_ITEM, '<item id="c1" href="c1.xhtml" media-type="application/xhtml+xml"/>'],
+      ['<itemref idref="nav"/>', '<itemref idref="c1"/>'],
+      { 'nav.xhtml': NAV });
+    const outside = writeOutside(root, 'escape.xhtml', xhtml('Escape', ['x1']));
+    fs.writeFileSync(path.join(root, 'OEBPS/package.opf'),
+      fs.readFileSync(path.join(root, 'OEBPS/package.opf'), 'utf8')
+        .replace('href="c1.xhtml"', `href="${outside}"`));
+
+    const parser = new EpubParser();
+    await expect(parser.parse(root)).rejects.toThrow(/Invalid spine item path/);
+  });
+
+  test('rejects percent-encoded spine item traversal', async () => {
+    const root = makeEpub(
+      [NAV_ITEM, '<item id="c1" href="%2e%2e%2f%2e%2e%2fescape.xhtml" media-type="application/xhtml+xml"/>'],
+      ['<itemref idref="nav"/>', '<itemref idref="c1"/>'],
+      { 'nav.xhtml': NAV });
+
+    const parser = new EpubParser();
+    await expect(parser.parse(root)).rejects.toThrow(/Invalid spine item path/);
+  });
+
+  test('rejects absolute spine item paths', async () => {
+    const root = makeEpub(
+      [NAV_ITEM, '<item id="c1" href="/etc/passwd" media-type="application/xhtml+xml"/>'],
+      ['<itemref idref="nav"/>', '<itemref idref="c1"/>'],
+      { 'nav.xhtml': NAV });
+
+    const parser = new EpubParser();
+    await expect(parser.parse(root)).rejects.toThrow(/Invalid spine item path/);
+  });
+
+  test('rejects spine item paths that are directories', async () => {
+    const root = makeEpub(
+      [NAV_ITEM, '<item id="c1" href="dir" media-type="application/xhtml+xml"/>'],
+      ['<itemref idref="nav"/>', '<itemref idref="c1"/>'],
+      { 'nav.xhtml': NAV });
+    fs.mkdirSync(path.join(root, 'OEBPS/dir'), { recursive: true });
+
+    const parser = new EpubParser();
+    await expect(parser.parse(root)).rejects.toThrow(/Invalid spine item path/);
+  });
+
+  test('rejects symlinks that point outside the EPUB root', async () => {
+    if (process.platform === 'win32') return;
+    const root = makeEpub(
+      [NAV_ITEM, '<item id="c1" href="link.xhtml" media-type="application/xhtml+xml"/>'],
+      ['<itemref idref="nav"/>', '<itemref idref="c1"/>'],
+      { 'nav.xhtml': NAV });
+    const outside = writeOutside(root, 'symlink-target.xhtml', xhtml('Outside', ['o1']));
+    fs.symlinkSync(path.resolve(root, 'OEBPS', outside), path.join(root, 'OEBPS/link.xhtml'));
+
+    const parser = new EpubParser();
+    await expect(parser.parse(root)).rejects.toThrow(/Invalid spine item path/);
+  });
+
+  test('rejects navigation document paths that escape the EPUB root', async () => {
+    const root = makeEpub(
+      ['<item id="nav" href="../../escape.xhtml" media-type="application/xhtml+xml" properties="nav"/>'],
+      [],
+      {});
+
+    const parser = new EpubParser();
+    await expect(parser.parse(root)).rejects.toThrow(/Invalid navigation document path/);
+  });
+
+  test('rejects media overlay paths that escape the EPUB root', async () => {
+    const root = makeEpub(
+      [NAV_ITEM,
+        '<item id="c1" href="c1.xhtml" media-type="application/xhtml+xml" media-overlay="mo1"/>',
+        '<item id="mo1" href="../../escape.smil" media-type="application/smil+xml"/>'],
+      ['<itemref idref="nav"/>', '<itemref idref="c1"/>'],
+      { 'nav.xhtml': NAV, 'c1.xhtml': xhtml('One', ['a1']) });
+
+    const parser = new EpubParser();
+    await expect(parser.parse(root)).rejects.toThrow(/Invalid media overlay path/);
+  });
+
+  test('rejects package document paths that escape the EPUB root', async () => {
+    const root = makeEpub([NAV_ITEM], ['<itemref idref="nav"/>'], { 'nav.xhtml': NAV });
+    write(root, 'META-INF/container.xml',
+      '<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">'
+      + '<rootfiles><rootfile full-path="../../escape.opf" media-type="application/oebps-package+xml"/></rootfiles></container>');
+
+    const parser = new EpubParser();
+    await expect(parser.parse(root)).rejects.toThrow(/Invalid package document path/);
+  });
+
+  test('ignores SMIL references that escape the EPUB root', async () => {
+    const root = makeEpub(
+      [NAV_ITEM,
+        '<item id="c1" href="c1.xhtml" media-type="application/xhtml+xml" media-overlay="mo1"/>',
+        '<item id="mo1" href="c1.smil" media-type="application/smil+xml"/>'],
+      ['<itemref idref="nav"/>', '<itemref idref="c1"/>'],
+      {
+        'nav.xhtml': NAV,
+        'c1.xhtml': xhtml('One', ['a1', 'a2']),
+        'c1.smil': '<?xml version="1.0"?><smil xmlns="http://www.w3.org/ns/SMIL" version="3.0"><body>'
+          + '<par><text src="c1.xhtml#a1"/></par>'
+          + '<par><text src="../../../../etc/passwd#x"/></par></body></smil>',
+      });
+
+    const parser = new EpubParser();
+    await parser.parse(root);
+
+    expect(parser.contentDocs[1].mediaOverlay.smilRefs.map(ref => ref.src)).toEqual(['c1.xhtml#a1']);
   });
 });
