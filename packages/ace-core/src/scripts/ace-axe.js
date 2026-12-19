@@ -45,6 +45,12 @@ daisy.epub.createCFI = function(elem) {
 
 daisy.ace.run = function(done) {
 
+  var parseErrors = document.getElementsByTagNameNS('*', 'parsererror');
+  if (parseErrors.length > 0) {
+    done('Content Document is not well-formed XML: ' + parseErrors[0].textContent?.replace(/\s+/g, ' ').trim(), null);
+    return;
+  }
+
   var addCFIs = function(jsonItem) {
 
     if (Array.isArray(jsonItem)) {
