@@ -228,7 +228,13 @@ module.exports = function generateHtmlReport(reportData) {
     
     const content = fs.readFileSync(path.join(__dirname, "./report-template.handlebars")).toString();
     var template = handlebars.compile(content);
-    var result = template(reportData);
+    const images = reportData.data?.images ?? [];
+    const inlineSVGImages = reportData.data?.['inline-svg-images'] ?? [];
+    const imageInventory = images.concat(inlineSVGImages.map((image) => ({
+      ...image,
+      inlineSVG: true,
+    })));
+    var result = template({ ...reportData, imageInventory });
     resolve(result);
   });
 
