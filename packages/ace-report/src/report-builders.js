@@ -42,13 +42,6 @@ function withTestSubject(obj, url, title = '', version='', identifier = '', meta
   return obj;
 }
 
-// Convert a decoded, archive-root filesystem path, not an existing URL/reference.
-// Encode segments separately so a literal # or % cannot become URI syntax.
-function archivePathToUrl(archivePath) {
-  return archivePath.split('/').map((segment) => encodeURIComponent(segment)).join('/');
-}
-
-
 class AssertionBuilder {
   constructor() {
     this._json = { '@type': 'earl:assertion' };
@@ -82,8 +75,14 @@ class AssertionBuilder {
     this._json['earl:test'] = test;
     return this;
   }
-  withTestSubject(url, title) {
+  withTestSubject(url, title, archivePath) {
     withTestSubject(this._json, url, title);
+    if (archivePath && !path.isAbsolute(archivePath) && archivePath !== '..' && !archivePath.startsWith('..' + path.sep)) {
+      // The parser supplies a decoded filesystem path from the container root.
+      // Encode each segment so literal # and % characters stay in the filename.
+      this._json['earl:testSubject'].urlRelativeToContainerRoot = archivePath
+        .split(path.sep).map(encodeURIComponent).join('/');
+    }
     return this;
   }
 }
@@ -243,4 +242,3 @@ module.exports.AssertionBuilder = AssertionBuilder;
 module.exports.ReportBuilder = ReportBuilder;
 module.exports.TestBuilder = TestBuilder;
 module.exports.ResultBuilder = ResultBuilder;
-module.exports.archivePathToUrl = archivePathToUrl;

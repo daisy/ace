@@ -86,7 +86,7 @@ describe('EPUB-internal report subjects', () => {
 
   afterAll(() => directory.removeCallback());
 
-  test('uses archive-root paths consistently across EPUB and aXe assertions', async () => {
+  test('adds archive URLs alongside the exact legacy EPUB and aXe subjects', async () => {
     const report = await new Report(epub).init();
     const checked = await checker.check(epub, report);
     report.addAssertions(checked.assertion.build());
@@ -94,29 +94,52 @@ describe('EPUB-internal report subjects', () => {
       report.addAssertions(await axe2ace(doc, axeViolation()));
     }
 
-    const urls = report.json.assertions.map((assertion) => assertion['earl:testSubject'].url);
-    expect(urls).toEqual([
-      'OPS/nav%20folder/nav.xhtml', 'OPS/overlays/sync.smil', 'OPS/Book/package.opf',
-      'OPS/Book/text/Chapter%20one.xhtml', 'OPS/other/Chapter%20one.xhtml', 'OPS/Book/text/pages.xhtml',
-      'OPS/Book/text/part%231.xhtml', 'OPS/Book/text/part%25231%20space.xhtml', 'OPS/nav%20folder/nav.xhtml',
-    ]);
+    const emitted = JSON.parse(JSON.stringify(report.json));
+    const legacyNavUrl = '/' + path.join('OPS', 'nav folder', 'nav.xhtml');
+    const axeNavUrl = '../nav folder/nav.xhtml';
+    const archiveNavUrl = 'OPS/nav%20folder/nav.xhtml';
+    const expectedSubjects = [
+      [legacyNavUrl, archiveNavUrl],
+      ['../overlays/sync.smil', 'OPS/overlays/sync.smil'],
+      [path.join('OPS', 'Book', 'package.opf'), 'OPS/Book/package.opf', 'Report paths'],
+      ['text/Chapter one.xhtml', 'OPS/Book/text/Chapter%20one.xhtml', 'First chapter'],
+      ['../other/Chapter one.xhtml', 'OPS/other/Chapter%20one.xhtml', 'Second chapter'],
+      ['text/pages.xhtml', 'OPS/Book/text/pages.xhtml', 'Pages'],
+      ['text/part#1.xhtml', 'OPS/Book/text/part%231.xhtml', 'Hash filename'],
+      ['text/part%231 space.xhtml', 'OPS/Book/text/part%25231%20space.xhtml', 'Percent filename'],
+      [axeNavUrl, archiveNavUrl, 'Navigation'],
+    ].map(([url, urlRelativeToContainerRoot, title]) => ({
+      url,
+      urlRelativeToContainerRoot,
+      ...(title ? { 'dct:title': title } : {}),
+    }));
+    const subjects = emitted.assertions.map((assertion) => assertion['earl:testSubject']);
+    expect(subjects).toStrictEqual(expectedSubjects);
+    const urls = subjects.map((subject) => subject.urlRelativeToContainerRoot);
     for (const url of urls) {
       expect(url).not.toMatch(/^(\/|[a-z]+:)|\\/i);
       const resolved = new URL(url, 'https://archive.invalid/');
       expect(resolved.origin).toBe('https://archive.invalid');
       expect(resolved.hash).toBe(''); // A literal # in a filename is not a URI fragment.
-      expect(fs.statSync(path.join(epub.basedir, decodeURIComponent(resolved.pathname))).isFile()).toBe(true);
+      const entry = path.join(epub.basedir, decodeURIComponent(resolved.pathname.slice(1)));
+      expect(fs.statSync(entry).isFile()).toBe(true);
     }
     // OPF-relative addressing remains available for navigation checks and diagnostics.
     expect(epub.contentDocs[0].relpath).toBe('text/Chapter one.xhtml');
     expect(epub.navDoc.tocHrefs).toEqual([
       '../Book/text/Chapter one.xhtml#section-1', '../other/Chapter one.xhtml#section-2',
     ]);
-    expect(report.json['earl:testSubject'].links.alternate).toBe('https://example.org/catalog#record');
-    const navAssertions = findAssertionsForDoc(report.json, 'OPS/nav%20folder/nav.xhtml');
-    expect(navAssertions.map((assertion) => assertion['earl:test']['dct:title'])).toContain('document-title');
-    expect(epub.contentDocs[3].src).toBe('OPS/Book/text/part#1.xhtml');
-    expect(epub.contentDocs[4].src).toBe('OPS/Book/text/part%231 space.xhtml');
+    const publication = emitted['earl:testSubject'];
+    expect(publication.url).toBe(epub.path);
+    expect(publication.links.alternate).toBe('https://example.org/catalog#record');
+    expect(publication).not.toHaveProperty('urlRelativeToContainerRoot');
+
+    const navAssertions = findAssertionsForDoc(emitted, legacyNavUrl);
+    expect(navAssertions.map((assertion) => assertion['earl:test']['dct:title'])).toEqual([
+      'epub-pagelist-missing-pagebreak', 'epub-pagelist-missing-pagebreak',
+    ]);
+    const axeNavAssertions = findAssertionsForDoc(emitted, axeNavUrl);
+    expect(axeNavAssertions.map((assertion) => assertion['earl:test']['dct:title'])).toEqual(['document-title']);
     const withFragment = new URL(urls[6] + '#section-hash', 'https://archive.invalid/');
     expect(withFragment.hash).toBe('#section-hash');
     expect(decodeURIComponent(withFragment.pathname)).toBe('/OPS/Book/text/part#1.xhtml');
@@ -126,19 +149,21 @@ describe('EPUB-internal report subjects', () => {
     'resolves a filename containing %s to the actual EPUB entry', async (name, index) => {
       const doc = epub.contentDocs[index];
       const assertion = await axe2ace(doc, axeViolation());
-      const resolved = new URL(assertion['earl:testSubject'].url, 'https://archive.invalid/');
+      const subject = assertion['earl:testSubject'];
+      expect(subject.url).toBe(doc.relpath);
+      const resolved = new URL(subject.urlRelativeToContainerRoot, 'https://archive.invalid/');
       expect(resolved.hash).toBe('');
-      const file = path.join(epub.basedir, decodeURIComponent(resolved.pathname));
+      const file = path.join(epub.basedir, decodeURIComponent(resolved.pathname.slice(1)));
       expect(file).toBe(doc.filepath);
       expect(fs.statSync(file).isFile()).toBe(true);
     });
 
-  test('leaves external subjects and aXe pointer information unchanged', async () => {
+  test('keeps external and fallback subjects and aXe pointers unchanged', async () => {
     const url = 'https://example.org/chapter%20one.xhtml#section-1';
-    expect(new builders.AssertionBuilder().withTestSubject(url).build()['earl:testSubject'].url).toBe(url);
+    expect(new builders.AssertionBuilder().withTestSubject(url).build()['earl:testSubject']).toStrictEqual({ url });
     for (const reference of [url, 'text/chapter%20one.xhtml#section-1']) {
-      const legacy = await axe2ace({ relpath: reference, title: '' }, axeViolation());
-      expect(legacy['earl:testSubject'].url).toBe(reference);
+      const legacy = await axe2ace({ relpath: reference, src: reference, title: '' }, axeViolation());
+      expect(legacy['earl:testSubject']).toStrictEqual({ url: reference });
     }
     const assertion = await axe2ace(epub.contentDocs[0], axeViolation());
     expect(assertion.assertions[0]['earl:result']['earl:pointer']).toEqual({

@@ -313,14 +313,15 @@ function checkMediaOverlays(epub) {
       }
       const found = docs.find((d) => d.full === smilRef.full);
       if (found) {
-        const resPath = doc.mediaOverlay.smilSrc
-          ? builders.archivePathToUrl(doc.mediaOverlay.smilSrc) : doc.mediaOverlay.smilRelPath;
+        const resPath = doc.mediaOverlay.smilRelPath;
         let assertion = assertionMap[resPath];
         if (!assertion) {
           // console.log("ASS", resPath);
+          const smilFilePath = doc.mediaOverlay.smilFilePath;
+          const archivePath = epub.basedir && smilFilePath && path.relative(epub.basedir, smilFilePath);
           assertion = new builders.AssertionBuilder()
             .withSubAssertions()
-            .withTestSubject(resPath, "");
+            .withTestSubject(resPath, "", archivePath);
           assertionMap[resPath] = assertion;
 
           if (!assertions) {
@@ -352,12 +353,12 @@ function checkReadingOrder(epub) {
 
   const isFXL = epub.metadata['rendition:layout'] === "pre-paginated";
 
-  // Both EPUB and aXe assertions identify the same archive entry from its root.
-  const resPath = builders.archivePathToUrl(epub.navDoc.src);
+  // Keep the slash prefix that distinguishes this legacy URL from the aXe subject.
+  const resPath = "/" + epub.navDoc.src;
 
   const assertions = new builders.AssertionBuilder()
     .withSubAssertions()
-    .withTestSubject(resPath, "");
+    .withTestSubject(resPath, "", epub.navDoc.src);
 
   // console.log("EPUB", JSON.stringify(epub, null, 4));
 
@@ -555,7 +556,7 @@ function check(epub, report) {
   winston.info('Checking package...');
   const assertion = new builders.AssertionBuilder()
     .withSubAssertions()
-    .withTestSubject(builders.archivePathToUrl(epub.packageDoc.src), asString(epub.metadata['dc:title']));
+    .withTestSubject(epub.packageDoc.src, asString(epub.metadata['dc:title']), epub.packageDoc.src);
 
   // const isEPUB3 = epub.version && epub.version.startsWith("3");
   const isEPUB2 = epub.version && epub.version.startsWith("2");
