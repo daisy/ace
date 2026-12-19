@@ -37,6 +37,7 @@ Collected information:
 * `os_platform` and `os_type` (Linux, Windows, MacOS)
 * `os_release` and `os_version` (OS version, release date)
 * `os_architecture` and `os_machine` (Intel x64 or ARM64 CPU type)
+* `appInstallId`: a random unique identifier reset every 7 days, to batch usage periods
 * `puppeteer` and `electron` (indicate if the default Electron Axe "runner" was used, or the legacy / opt-in Puppeteer one)
 * `duration` (time the Ace evaluation took)
 * `doNotReportMedia`: (whether or not this CLI argument was passed, or if the `ACE_DO_NOT_REPORT_MEDIA_RESOURCES` environment variable was set)

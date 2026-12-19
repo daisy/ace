@@ -4,7 +4,7 @@ const { config, paths } = require('@daisy/ace-config');
 const fs = require('fs-extra');
 const path = require('path');
 const winston = require('winston');
-const { v4: uuidv4 } = require('uuid');
+const { v4: uuidv4, validate: uuidValidate, version: uuidVersion } = require('uuid');
 
 const defaults = require('./defaults');
 
@@ -158,6 +158,77 @@ function decode(encodedSecret, clientId) {
     .map((char) => shiftChar(char, -deriveShift(clientId)))
     .join("");
 }
+const APP_INSTALL_ID_FILENAME = 'APP_INSTALL_ID';
+const APP_INSTALL_ID_RESET_DAYS = 7;
+const APP_INSTALL_ID_FALLBACK = '_';
+
+function getUtcDatePrefix(date) {
+  const year = date.getUTCFullYear();
+  const month = String(date.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(date.getUTCDate()).padStart(2, '0');
+  return `${year}${month}${day}`;
+}
+
+function parseUtcDatePrefix(datePrefix) {
+  const match = /^(\d{4})-?(\d{2})-?(\d{2})$/.exec(datePrefix);
+  if (!match) {
+    return undefined;
+  }
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const timestamp = Date.UTC(year, month - 1, day);
+  const date = new Date(timestamp);
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
+    return undefined;
+  }
+  return timestamp;
+}
+
+function isAppInstallIdFresh(value, now) {
+  const separatorIndex = value.indexOf('_');
+  if (separatorIndex === -1) {
+    return false;
+  }
+  const datePrefix = value.slice(0, separatorIndex);
+  const uuid = value.slice(separatorIndex + 1);
+  if (!uuidValidate(uuid) || uuidVersion(uuid) !== 4) {
+    return false;
+  }
+  const prefixTimestamp = parseUtcDatePrefix(datePrefix);
+  if (typeof prefixTimestamp === 'undefined') {
+    return false;
+  }
+  const todayTimestamp = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const ageDays = (todayTimestamp - prefixTimestamp) / (24 * 60 * 60 * 1000);
+  return ageDays < APP_INSTALL_ID_RESET_DAYS;
+}
+
+function getAppInstallId() {
+  try {
+    const now = new Date();
+    const installIdPath = path.join(paths.data, APP_INSTALL_ID_FILENAME);
+    try {
+      const existing = fs.readFileSync(installIdPath, 'utf8').replace(/[\r\n]+$/, '');
+      if (isAppInstallIdFresh(existing, now)) {
+        return existing;
+      }
+    } catch (err) {
+      // file does not exist or cannot be read: fall through and create/overwrite it
+    }
+    const appInstallId = `${getUtcDatePrefix(now)}_${uuidv4()}`;
+    fs.ensureDirSync(paths.data);
+    fs.writeFileSync(installIdPath, `${appInstallId}\n`, { mode: 0o600 });
+    return appInstallId;
+  } catch (err) {
+    return APP_INSTALL_ID_FALLBACK;
+  }
+}
+
 const _OpenPanel_url_INITIAL = _OpenPanel_url;
 const _OpenPanel_clientId_INITIAL = _OpenPanel_clientId;
 const _OpenPanel_clientSecret_INITIAL = _OpenPanel_clientSecret;
@@ -190,6 +261,7 @@ function resetOpenPanel() {
         os_version: os.version(),
         os_architecture: os.arch(),
         os_machine: os.machine(),
+        appInstallId: getAppInstallId(),
         // node_environment: process.env.NODE_ENV !== 'development' ? 'prod?' : 'dev',
       });
     }
