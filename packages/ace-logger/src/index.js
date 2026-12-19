@@ -59,24 +59,35 @@ if (logConfig.DAISY_ACE_OPENPANEL_TELEMETRY_URL) {
 }
 
 // (3) JSON REMOTE
+// The credentials fetch is asynchronous, so telemetry events wait for this
+// promise to settle before using the OpenPanel instance. If the request fails
+// (or times out), the hard-coded credentials are used instead.
+const OPENPANEL_REMOTE_TIMEOUT_MS = 5000;
 let _OpenPanel_REMOTE = false;
+let _OpenPanel_remotePromise = Promise.resolve();
 if (!_telemetryDisabled && !process.env.JEST_TESTS && !_OpenPanel_ENV && !_OpenPanel_CONF) {
   const JSON_URL = 'https://raw.githubusercontent.com/daisy/ace/master/openpanel_telemetry.json';
-  try {
-    const req = https.request(JSON_URL, (res) => {
+  _OpenPanel_remotePromise = new Promise((resolve) => {
+    let settled = false;
+    const finish = () => {
+      if (!settled) {
+        settled = true;
+        resolve();
+      }
+    };
+    try {
+      const req = https.request(JSON_URL, (res) => {
         let data = '';
         res.on('data', (chunk) => {
             data += chunk;
         });
-        res.on('end', async () => {
+        res.on('end', () => {
             const httpOk = res.statusCode >= 200 && res.statusCode <= 299; // assumes HTTP req followed redirects 30x
             if (httpOk && data && data.length) {
                 let jsonInfo = undefined;
                 try {
                     jsonInfo = JSON.parse(data);
                     if (jsonInfo.id === 'org.daisy.ace') {
-                      console.log(jsonInfo);
-
                       if (jsonInfo.DAISY_ACE_OPENPANEL_TELEMETRY_CLIENT_ID && jsonInfo.DAISY_ACE_OPENPANEL_TELEMETRY_CLIENT_SECRET) {
                         _OpenPanel_REMOTE = true;
                         _OpenPanel_clientId = jsonInfo.DAISY_ACE_OPENPANEL_TELEMETRY_CLIENT_ID;
@@ -88,18 +99,30 @@ if (!_telemetryDisabled && !process.env.JEST_TESTS && !_OpenPanel_ENV && !_OpenP
                     }
                 } catch (err) {
                     console.log(err);
-                    console.log(data);
+                    // console.log(data);
                 }
             }
+            finish();
         });
-    });
-    req.on('error', (error) => {
+        res.on('error', (error) => {
+            console.error(error);
+            finish();
+        });
+        res.on('aborted', finish);
+      });
+      req.setTimeout(OPENPANEL_REMOTE_TIMEOUT_MS, () => {
+        req.destroy(new Error('OpenPanel telemetry config request timed out'));
+      });
+      req.on('error', (error) => {
         console.error(error);
-    });
-    req.end();
-  } catch (err) {
+        finish();
+      });
+      req.end();
+    } catch (err) {
       console.log(err);
-  }
+      finish();
+    }
+  });
 }
 
 // trivial obfuscation (the "secret" is not actually secret as it is shipped/bundled in the client app or cli ... can be revoked remotely if abused)
@@ -138,8 +161,14 @@ function decode(encodedSecret, clientId) {
 const _OpenPanel_url_INITIAL = _OpenPanel_url;
 const _OpenPanel_clientId_INITIAL = _OpenPanel_clientId;
 const _OpenPanel_clientSecret_INITIAL = _OpenPanel_clientSecret;
+let _OpenPanel_applied_url = _OpenPanel_url_INITIAL;
+let _OpenPanel_applied_clientId = _OpenPanel_clientId_INITIAL;
+let _OpenPanel_applied_clientSecret = _OpenPanel_clientSecret_INITIAL;
 let _openPanel = undefined;
 function resetOpenPanel() {
+  _OpenPanel_applied_url = _OpenPanel_url;
+  _OpenPanel_applied_clientId = _OpenPanel_clientId;
+  _OpenPanel_applied_clientSecret = _OpenPanel_clientSecret;
   try {
     _openPanel = _telemetryDisabled ? undefined : new OpenPanel({
       apiUrl: _OpenPanel_url,
@@ -172,23 +201,27 @@ function resetOpenPanel() {
 resetOpenPanel();
 
 const telemetryAsync_ = async function(evStr, obj, wait = true) {
+  if (_telemetryDisabled) {
+    return;
+  }
+  // Wait for remote credentials to be resolved so events are not sent with the
+  // stale hard-coded credentials before the remote config can update them.
+  await _OpenPanel_remotePromise;
+  if (_OpenPanel_applied_url !== _OpenPanel_url || _OpenPanel_applied_clientId !== _OpenPanel_clientId || _OpenPanel_applied_clientSecret !== _OpenPanel_clientSecret) {
+    winston.debug("OpenPanel reset: ", `URL: ${_OpenPanel_applied_url} => ${_OpenPanel_url}`, `CLIENT ID: ${_OpenPanel_applied_clientId} => ${_OpenPanel_clientId}`, `SECRET: ${_OpenPanel_applied_clientSecret} => ${_OpenPanel_clientSecret}`);
+    resetOpenPanel();
+  }
   if (_openPanel) {
-    if (_OpenPanel_url_INITIAL !== _OpenPanel_url || _OpenPanel_clientId_INITIAL !== _OpenPanel_clientId || _OpenPanel_clientSecret_INITIAL !== _OpenPanel_clientSecret) {
-      winston.debug("OpenPanel reset: ", `URL: ${_OpenPanel_url_INITIAL} => ${_OpenPanel_url}`, `CLIENT ID: ${_OpenPanel_clientId_INITIAL} => ${_OpenPanel_clientId}`, `SECRET: ${_OpenPanel_clientSecret_INITIAL} => ${_OpenPanel_clientSecret}`);
-      resetOpenPanel();
-    }
-    if (_openPanel) {
-      try {
-        if (wait) {
-          await _openPanel.track(evStr, obj);
-        } else {
-          // fire and forget
-          // void _openPanel.track(evStr, obj)
-          _openPanel.track(evStr, obj).then(() => { /* noop */ }).catch((_err) => { /* noop */ }).finally(() => { /* noop */ });
-        }
-      } catch (eer) {
-        console.log(eer);
+    try {
+      if (wait) {
+        await _openPanel.track(evStr, obj);
+      } else {
+        // fire and forget
+        // void _openPanel.track(evStr, obj)
+        _openPanel.track(evStr, obj).then(() => { /* noop */ }).catch((_err) => { /* noop */ }).finally(() => { /* noop */ });
       }
+    } catch (eer) {
+      console.log(eer);
     }
   }
 }
