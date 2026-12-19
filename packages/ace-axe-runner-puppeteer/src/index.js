@@ -68,7 +68,9 @@ module.exports = {
 
         if (isDev) {
             page.on('console', msg => {
-                console.log(msg.text());
+                if (!process.env.JEST_TESTS) {
+                    console.log(msg.text());
+                }
                 // process.stdout.write(msg.text());
             });
         }
