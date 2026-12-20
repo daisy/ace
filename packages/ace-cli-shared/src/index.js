@@ -38,6 +38,8 @@ const meowHelpMessage = `
 
     -M, --doNotReportMedia skips reporting media resources
 
+    -C, --continueOnError  skip a content document that crashes the Axe runner, instead of aborting
+
     -E, --exiterror2 exit process with code 2 when fail (return-2-on-validation-error)
   Examples
     $ ace -o out ~/Documents/book.epub
@@ -90,6 +92,10 @@ const meowOptions = {
     doNotReportMedia: {
       alias: 'M',
     },
+    continueOnError: {
+      alias: 'C',
+      type: 'boolean'
+    },
     exiterror2: { // process exit code
       alias: 'E',
       type: 'boolean'
@@ -133,6 +139,7 @@ async function run(axeRunner, exit, logFileName) {
       // lang: cli.flags.lang || "N/A",
       // timeout: cli.flags.timeout || "N/A",
       doNotReportMedia: !!cli.flags.doNotReportMedia || (typeof process.env.ACE_DO_NOT_REPORT_MEDIA_RESOURCES !== "undefined" ? true : undefined) || "N/A",
+      continueOnError: !!cli.flags.continueOnError || (typeof process.env.ACE_CONTINUE_ON_ERROR !== "undefined" ? true : undefined) || "N/A",
       duration: `${timeElapsed[0]}s + ${timeElapsed[1]}ns`,
       run_error: typeof violations === "undefined" ? undefined : violations === null ? true : undefined,
       run_violations: typeof violations === "undefined" ? undefined : violations === null ? undefined : !!violations,
@@ -204,6 +211,7 @@ ${overrides.map(file => `  - ${file}`).join('\n')}
     lang: cli.flags.lang,
     timeout: cli.flags.timeout || undefined,
     doNotReportMedia: cli.flags.doNotReportMedia || undefined,
+    continueOnError: cli.flags.continueOnError || undefined,
     exiterror2: cli.flags.exiterror2 || undefined,
   }, axeRunner)
   .then(async (jobData) => {

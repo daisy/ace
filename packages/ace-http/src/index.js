@@ -47,6 +47,8 @@ const meowHelpMessage = `
 
     -M, --doNotReportMedia skips reporting media resources
 
+    -C, --continueOnError  skip a content document that crashes the Axe runner, instead of aborting
+
     -E, --exiterror2 exit process with code 2 when fail (return-2-on-validation-error)
   Examples
     $ ace-http -p 3000`;

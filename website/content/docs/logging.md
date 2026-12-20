@@ -41,6 +41,7 @@ Collected information:
 * `puppeteer` and `electron` (indicate if the default Electron Axe "runner" was used, or the legacy / opt-in Puppeteer one)
 * `duration` (time the Ace evaluation took)
 * `doNotReportMedia`: (whether or not this CLI argument was passed, or if the `ACE_DO_NOT_REPORT_MEDIA_RESOURCES` environment variable was set)
+* `continueOnError`: (whether or not this CLI argument was passed, or if the `ACE_CONTINUE_ON_ERROR` environment variable was set)
 * `run_error` (true if the Ace evaluation encountered an error)
 * `run_violations` (true if the Ace evaluation succeeded by the publication report contained warnings or more severe violations)
 
