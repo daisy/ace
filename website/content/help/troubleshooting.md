@@ -44,3 +44,7 @@ Note that the extra arguments are required to delegate the root permissions to t
 ## I receive an `ELIFECYCLE` error when trying to install Ace on Windows version `Windows_NT 10.0.16299`
 
 This seems to be a [bug in `npm`](https://github.com/npm/npm/issues/18979). You can fix it by updating to more recent Node and npm versions.
+
+## The Electron "Axe Runner" on headless Linux needs X11 display
+
+Please use the `ace-puppeteer` Axe runner instead of the default `ace` or `ace-electron` command line executable, or use `xvfb-run --auto-servernum` with the Electron Axe Runner. You might also need: the `--no-sandbox` and `--disable-gpu` CLI arguments, as well as `export DBUS_SYSTEM_BUS_ADDRESS=\$DBUS_SESSION_BUS_ADDRESS;` and `dbus-run-session`.
