@@ -9,6 +9,10 @@ const { axe2ace } = require('@daisy/ace-report-axe');
 const checker = require('./checker-epub');
 const { findAssertionsForDoc } = require('../../../../tests/utils');
 
+if (process.env.JEST_TESTS) {
+  require('@daisy/ace-logger').initLogger({ silent: true, fileName: 'epub-report-subject-test.log' });
+}
+
 // Synthetic, unpacked EPUB: the two chapters deliberately have the same basename.
 function makeBook(directory) {
   const files = {
