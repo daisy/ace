@@ -47,6 +47,36 @@ test('nothing to report', async () => {
 
 describe('page list and TOC reading order', () => {
 
+  test.each([
+    ['in order', ['art.svg', 'art.svg#one', 'art.svg#two', 'content_001.xhtml'], true, 'utf8', null],
+    ['UTF-16', ['art.svg#one', 'art.svg#two'], true, 'utf16le', null],
+    ['reversed documents', ['content_001.xhtml', 'art.svg'], true, 'utf8', 'art.svg)'],
+    ['reversed IDs', ['art.svg#two', 'art.svg#one'], true, 'utf8', 'art.svg#one)'],
+    ['missing ID', ['art.svg#absent'], true, 'utf8', 'art.svg#absent [id!?]'],
+    ['outside spine', ['art.svg'], false, 'utf8', 'art.svg [id!?]'],
+  ])('TOC with stand-alone SVG: %s', async (_, hrefs, inSpine, encoding, error) => {
+    const book = path.join(tmpdir.name, 'book');
+    fs.cpSync(path.join(__dirname, '../data/base-epub-30'), book, { recursive: true });
+    const file = (name) => path.join(book, 'EPUB', name);
+    const opf = fs.readFileSync(file('package.opf'), 'utf8')
+      .replace('</manifest>', '<item id="art" href="art.svg" media-type="image/svg+xml"/></manifest>')
+      .replace('<spine>', inSpine ? '<spine><itemref idref="art"/>' : '<spine>');
+    fs.writeFileSync(file('package.opf'), opf);
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg"><title>Art</title><g id="one"/><g id="two"/></svg>';
+    fs.writeFileSync(file('art.svg'), encoding === 'utf16le' ? '\uFEFF' + svg : svg, encoding);
+    const nav = fs.readFileSync(file('nav.xhtml'), 'utf8').replace(/<ol>[\s\S]*?<\/ol>/,
+      '<ol>' + hrefs.map((href) => '<li><a href="' + href + '">' + href + '</a></li>').join('') + '</ol>');
+    fs.writeFileSync(file('nav.xhtml'), nav);
+
+    const report = await ace(path.relative(__dirname, book));
+    const order = (findAssertionsForDoc(report, '/EPUB/nav.xhtml') || [])
+      .filter((a) => a['earl:test']['dct:title'] === 'epub-toc-order');
+    expect(order).toHaveLength(error ? 1 : 0);
+    if (error) expect(order[0]['earl:test']['dct:description']).toContain(error);
+    expect(!!report.properties.hasSVGContentDocuments).toBe(inSpine);
+    expect(findAssertionsForDoc(report, 'art.svg')).toBeUndefined();
+  });
+
   test('minor missing page break for a page list item', async () => {
   const report = await ace('../data/epubrules-pagelist-missing-pagebreak-target');
   // console.log(JSON.stringify(report, null, 4));
