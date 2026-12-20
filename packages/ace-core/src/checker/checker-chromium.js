@@ -227,7 +227,7 @@ module.exports.check = async (epub, lang, doNotReportMedia, axeRunner, continueO
   }, { concurrency: DISABLE_CONCURRENT_TO_DEBUG_INDIVIDUAL_SPINE_ITEM ? 1 : axeRunner.concurrency })
   .then(async (results) => {
     await axeRunner.close();
-    return continueOnError ? results.filter((r) => r !== null) : results;
+    return continueOnError ? results.filter((r) => !!r) : results;
   }).catch(async (err) => {
     winston.error(`Ace HTML check error: ${err.message ? err.message : err}`);
     if (err.stack) winston.debug(err.stack);

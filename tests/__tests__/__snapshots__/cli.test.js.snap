@@ -48,6 +48,8 @@ exports[`Running the CLI with no input should fail 2`] = `
 
     -M, --doNotReportMedia skips reporting media resources
 
+    -C, --continueOnError  skip a content document that crashes the Axe runner, instead of aborting
+
     -E, --exiterror2 exit process with code 2 when fail (return-2-on-validation-error)
   Examples
     $ ace -o out ~/Documents/book.epub
@@ -79,6 +81,8 @@ exports[`Running the CLI with the -h option should print help 1`] = `
     -T, --timeout <milliseconds> (default is 240000 per document)
 
     -M, --doNotReportMedia skips reporting media resources
+
+    -C, --continueOnError  skip a content document that crashes the Axe runner, instead of aborting
 
     -E, --exiterror2 exit process with code 2 when fail (return-2-on-validation-error)
   Examples
