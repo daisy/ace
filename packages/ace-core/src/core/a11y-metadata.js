@@ -34,7 +34,8 @@ const a11yMeta = [
     // http://kb.daisy.org/publishing/docs/metadata/schema.org/accessMode.html
     // https://www.w3.org/community/reports/a11y-discov-vocab/CG-FINAL-vocabulary-20260326/#accessMode
     // https://www.w3.org/TR/epub-a11y-tech-11/#meta-001
-    "schema:accessMode", // required
+    // https://github.com/daisy/ace/issues/467
+    "schema:accessMode", // recommended
 
     // http://kb.daisy.org/publishing/docs/metadata/schema.org/accessibilityFeature.html
     // https://www.w3.org/community/reports/a11y-discov-vocab/CG-FINAL-vocabulary-20260326/#accessibilityFeature
@@ -54,7 +55,8 @@ const a11yMeta = [
     // http://kb.daisy.org/publishing/docs/metadata/schema.org/accessModeSufficient.html
     // https://www.w3.org/community/reports/a11y-discov-vocab/CG-FINAL-vocabulary-20260326/#accessModeSufficient
     // https://www.w3.org/TR/epub-a11y-tech-11/#meta-002
-    "schema:accessModeSufficient", // recommended
+    // https://github.com/daisy/ace/issues/467
+    "schema:accessModeSufficient", // required
 
     // http://kb.daisy.org/publishing/docs/metadata/schema.org/accessibilityAPI
     // https://www.w3.org/community/reports/a11y-discov-vocab/CG-FINAL-vocabulary-20260326/#accessibilityAPI
@@ -210,8 +212,9 @@ const A11Y_META = {
     },
 
     // https://www.w3.org/community/reports/a11y-discov-vocab/CG-FINAL-vocabulary-20260326/#accessMode-vocabulary
+    // https://github.com/daisy/ace/issues/467
     'schema:accessMode': {
-        required: true,
+        recommended: true,
         allowedValues: [
             'auditory',
             'tactile',
@@ -229,8 +232,9 @@ const A11Y_META = {
     },
 
     // https://www.w3.org/community/reports/a11y-discov-vocab/CG-FINAL-vocabulary-20260326/#accessModeSufficient-vocabulary
+    // https://github.com/daisy/ace/issues/467
     'schema:accessModeSufficient': {
-        recommended: true,
+        required: true,
         allowedValues: [
             'auditory',
             'tactile',
