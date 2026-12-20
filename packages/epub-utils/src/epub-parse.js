@@ -400,6 +400,7 @@ EpubParser.prototype.parseData = function(packageDocPath, epubDir, rootReal, roo
         spineItem.url = pathToFileURL(spineItem.filepath).href;
         // spineItem.url = "file://" + encodeURI(spineItem.filepath);
 
+        spineItem.archivePath = path.relative(epubDir, spineItem.filepath);
         this.contentDocs.push(spineItem);
 
         if (!spineContainsNavDoc) {
@@ -462,6 +463,7 @@ EpubParser.prototype.parseData = function(packageDocPath, epubDir, rootReal, roo
 
       spi.notInReadingOrder = true;
 
+      spi.archivePath = this.navDoc.src;
       this.contentDocs.push(spi);
     }
   }

@@ -42,7 +42,6 @@ function withTestSubject(obj, url, title = '', version='', identifier = '', meta
   return obj;
 }
 
-
 class AssertionBuilder {
   constructor() {
     this._json = { '@type': 'earl:assertion' };
@@ -76,8 +75,14 @@ class AssertionBuilder {
     this._json['earl:test'] = test;
     return this;
   }
-  withTestSubject(url, title) {
+  withTestSubject(url, title, archivePath) {
     withTestSubject(this._json, url, title);
+    if (archivePath && !path.isAbsolute(archivePath) && archivePath !== '..' && !archivePath.startsWith('../') && !archivePath.startsWith('..\\')) {
+      // The parser supplies a decoded filesystem path from the container root.
+      // Encode each segment so literal # and % characters stay in the filename.
+      this._json['earl:testSubject'].urlRelativeToContainerRoot = archivePath.replace(/\\/g, '/')
+        .split('/').map(encodeURIComponent).join('/');
+    }
     return this;
   }
 }

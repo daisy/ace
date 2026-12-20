@@ -86,6 +86,7 @@ test('issue #182: named character references are parsed', async () => {
     expect.objectContaining({
       "earl:testSubject": {
         "url": "content_001.xhtml",
+        "urlRelativeToContainerRoot": "EPUB/content_001.xhtml",
         "dct:title": "Minimal – EPUB"
       }
     })
