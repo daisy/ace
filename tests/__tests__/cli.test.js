@@ -29,9 +29,11 @@ const cleanupElectronJestStderr = (str, lineBreaks) => {
     // [4252:0124/120235.964624:ERROR:child_thread_impl.cc(231)] Invalid PlatformChannel receive right
     // [20611:0404/150403.183018:ERROR:base/process/process_mac.cc:53] task_policy_set TASK_CATEGORY_POLICY: (os/kern) invalid argument (4)
     // [6386:1207/102547.659457:ERROR:base/process/process_mac.cc:90] task_policy_set TASK_SUPPRESSION_POLICY: (os/kern) invalid argument (4)
+    // "[121927:1220/005804.356775:ERROR:base/files/file_path_watcher_inotify.cc:338] inotify_init() failed: Too many open files (24)  [121959:1220/005804.377008:ERROR:base/files/file_path_watcher_inotify.cc:338] inotify_init() failed: Too many open files (24)"
     s = s.replace(/^.+(mach_port_rendezvous|child_thread_impl|process_mac|node_bindings)\.cc.+$/gm, "");
     s = s.replace(/^.*Unable to revert mtime:.+$/gm, "");
     s = s.replace(/^.*task_policy_set.+$/gm, "");
+    s = s.replace(/^.*inotify_init.+$/gm, "");
     s = s.replace(/^.*Fontconfig warning:.+$/gm, ""); // sudo fc-cache -f -v
     s = s.replace(/^.*NODE_OPTION.+$/gm, ""); // NODE_OPTIONS=--use-openssl-ca
     s = s.replace(/^.*Failed to connect to the bus.+$/gm, ""); // DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS yarn test-electron[-cli]
