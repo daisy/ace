@@ -1,22 +1,22 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<package xmlns="http://www.idpf.org/2007/opf" version="3.0" xml:lang="zh-Hant" unique-identifier="uid">
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0" xml:lang="en" unique-identifier="uid">
   <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
-    <dc:title>向量圖報表測試</dc:title>
-    <dc:language>zh-Hant</dc:language>
+    <dc:title>Inline SVG image inventory</dc:title>
+    <dc:language>en</dc:language>
     <dc:identifier id="uid">urn:example:ace-inline-svg-test</dc:identifier>
     <meta property="dcterms:modified">2026-01-01T00:00:00Z</meta>
     <meta property="schema:accessMode">textual</meta>
     <meta property="schema:accessMode">visual</meta>
     <meta property="schema:accessModeSufficient">textual,visual</meta>
     <meta property="schema:accessibilityFeature">structuralNavigation</meta>
-    <meta property="schema:accessibilitySummary">此測試包含沒有替代文字的向量圖。</meta>
+    <meta property="schema:accessibilitySummary">This test includes vector images without alternative text.</meta>
     <meta property="schema:accessibilityHazard">noFlashingHazard</meta>
     <meta property="schema:accessibilityHazard">noSoundHazard</meta>
     <meta property="schema:accessibilityHazard">noMotionSimulationHazard</meta>
   </metadata>
   <manifest>
     <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
-    <item id="chapter" href="圖表.xhtml" media-type="application/xhtml+xml" properties="svg"/>
+    <item id="chapter" href="Taiwan’s-maps.xhtml" media-type="application/xhtml+xml" properties="svg"/>
     <item id="pixel" href="pixel.png" media-type="image/png"/>
     <item id="glyph" href="glyph.svg" media-type="image/svg+xml"/>
   </manifest>

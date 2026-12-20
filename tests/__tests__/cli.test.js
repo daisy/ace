@@ -128,33 +128,33 @@ describe("Running the CLI", () => {
       expect(media.json.data.images).toHaveLength(8);
       expect(images).toMatchObject([
         {
-          name: "臺灣地圖 < 1 海拔 & 區域",
+          name: "Elevation < 1 m & coastal areas",
           role: "img",
-          describedby: "島嶼輪廓",
-          figcaption: "圖一：比例 < 2 & 資料",
+          describedby: "Island outline",
+          figcaption: "Figure 1: elevation < 2 m & coastal waters",
         },
-        { name: "閱讀量" },
-        { name: "章節進度", role: "img" },
+        { name: "Reading volume" },
+        { name: "Chapter progress", role: "img" },
         { role: "img" },
-        { name: "依排版顯示", role: "img" },
-        { name: "無法操作的向量圖", role: "img" },
-        { name: "摘要圖", role: "img" },
-        { name: "收合的向量圖", role: "img" },
-        { name: "展開的向量圖", role: "img" },
-        { name: "可搜尋的向量圖", role: "img" },
-        { name: "臺灣地形圖", role: "img" },
-        { name: "臺灣地形圖", role: "img" },
+        { name: "Layout-dependent image", role: "img" },
+        { name: "Inert vector image", role: "img" },
+        { name: "Summary image", role: "img" },
+        { name: "Collapsed vector image", role: "img" },
+        { name: "Expanded vector image", role: "img" },
+        { name: "Searchable vector image", role: "img" },
+        { name: "Taiwan’s terrain", role: "img" },
+        { name: "Taiwan’s terrain", role: "img" },
       ]);
       expect(images[3]).not.toHaveProperty("name");
-      expect(decodeURIComponent(images[0].location)).toMatch(/^圖表\.xhtml#epubcfi\(.*\[map\]\)$/);
+      expect(decodeURIComponent(images[0].location)).toMatch(/^Taiwan’s-maps\.xhtml#epubcfi\(.*\[map\]\)$/);
       images.forEach((image) => {
         expect(image).not.toHaveProperty("src");
         expect(image).not.toHaveProperty("html");
       });
       expect(fs.readdirSync(path.join(media.out, "data", "EPUB")).sort()).toEqual(["glyph.svg", "pixel.png"]);
       expect(media.html.match(/Inline SVG \(no preview\)/g)).toHaveLength(12);
-      expect(media.html).toContain("臺灣地圖 &lt; 1 海拔 &amp; 區域");
-      expect(media.html).toContain("圖一：比例 &lt; 2 &amp; 資料");
+      expect(media.html).toContain("Elevation &lt; 1 m &amp; coastal areas");
+      expect(media.html).toContain("Figure 1: elevation &lt; 2 m &amp; coastal waters");
       expect(media.html).not.toContain("data/undefined");
 
       const noMedia = run("no-media", ["--doNotReportMedia"]);
