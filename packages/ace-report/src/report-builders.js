@@ -77,11 +77,11 @@ class AssertionBuilder {
   }
   withTestSubject(url, title, archivePath) {
     withTestSubject(this._json, url, title);
-    if (archivePath && !path.isAbsolute(archivePath) && archivePath !== '..' && !archivePath.startsWith('..' + path.sep)) {
+    if (archivePath && !path.isAbsolute(archivePath) && archivePath !== '..' && !archivePath.startsWith('../') && !archivePath.startsWith('..\\')) {
       // The parser supplies a decoded filesystem path from the container root.
       // Encode each segment so literal # and % characters stay in the filename.
-      this._json['earl:testSubject'].urlRelativeToContainerRoot = archivePath
-        .split(path.sep).map(encodeURIComponent).join('/');
+      this._json['earl:testSubject'].urlRelativeToContainerRoot = archivePath.replace(/\\/g, '/')
+        .split('/').map(encodeURIComponent).join('/');
     }
     return this;
   }
