@@ -61,17 +61,51 @@ if (logConfig.DAISY_ACE_OPENPANEL_TELEMETRY_URL) {
 // (3) JSON REMOTE
 // The credentials fetch is asynchronous, so telemetry events wait for this
 // promise to settle before using the OpenPanel instance. If the request fails
-// (or times out), the hard-coded credentials are used instead.
-const OPENPANEL_REMOTE_TIMEOUT_MS = 5000;
+// (or times out), the last successfully fetched JSON config is used from the
+// local cache, falling back to the hard-coded credentials if none is available.
+const OPENPANEL_REMOTE_TIMEOUT_MS = 4000;
+const OPENPANEL_TELEMETRY_CACHE_FILENAME = 'openpanel_telemetry.json';
 let _OpenPanel_REMOTE = false;
 let _OpenPanel_remotePromise = Promise.resolve();
+
+function applyOpenPanelRemoteInfo(jsonInfo) {
+  if (!jsonInfo || typeof jsonInfo !== 'object' || jsonInfo.id !== 'org.daisy.ace') {
+    return false;
+  }
+  if (
+    jsonInfo.DAISY_ACE_OPENPANEL_TELEMETRY_CLIENT_ID &&
+    jsonInfo.DAISY_ACE_OPENPANEL_TELEMETRY_CLIENT_SECRET
+  ) {
+    // _OpenPanel_REMOTE = true;
+    _OpenPanel_clientId = jsonInfo.DAISY_ACE_OPENPANEL_TELEMETRY_CLIENT_ID;
+    _OpenPanel_clientSecret = jsonInfo.DAISY_ACE_OPENPANEL_TELEMETRY_CLIENT_SECRET;
+  }
+  if (jsonInfo.DAISY_ACE_OPENPANEL_TELEMETRY_URL) {
+    _OpenPanel_url = jsonInfo.DAISY_ACE_OPENPANEL_TELEMETRY_URL;
+  }
+  return true;
+}
+
+function applyCachedOpenPanelRemoteInfo() {
+  try {
+    const cachePath = path.join(paths.data, OPENPANEL_TELEMETRY_CACHE_FILENAME);
+    applyOpenPanelRemoteInfo(JSON.parse(fs.readFileSync(cachePath, 'utf8')));
+  } catch {
+    // no usable cache: keep the hard-coded credentials
+  }
+}
+
 if (!_telemetryDisabled && !process.env.JEST_TESTS && !_OpenPanel_ENV && !_OpenPanel_CONF) {
   const JSON_URL = 'https://raw.githubusercontent.com/daisy/ace/master/openpanel_telemetry.json';
   _OpenPanel_remotePromise = new Promise((resolve) => {
     let settled = false;
+    let remoteApplied = false;
     const finish = () => {
       if (!settled) {
         settled = true;
+        if (!remoteApplied) {
+          applyCachedOpenPanelRemoteInfo();
+        }
         resolve();
       }
     };
@@ -84,19 +118,23 @@ if (!_telemetryDisabled && !process.env.JEST_TESTS && !_OpenPanel_ENV && !_OpenP
         res.on('end', () => {
             const httpOk = res.statusCode >= 200 && res.statusCode <= 299; // assumes HTTP req followed redirects 30x
             if (httpOk && data && data.length) {
-                let jsonInfo = undefined;
                 try {
-                    jsonInfo = JSON.parse(data);
-                    if (jsonInfo.id === 'org.daisy.ace') {
-                      if (jsonInfo.DAISY_ACE_OPENPANEL_TELEMETRY_CLIENT_ID && jsonInfo.DAISY_ACE_OPENPANEL_TELEMETRY_CLIENT_SECRET) {
-                        _OpenPanel_REMOTE = true;
-                        _OpenPanel_clientId = jsonInfo.DAISY_ACE_OPENPANEL_TELEMETRY_CLIENT_ID;
-                        _OpenPanel_clientSecret = jsonInfo.DAISY_ACE_OPENPANEL_TELEMETRY_CLIENT_SECRET;
-                      }
-                      if (jsonInfo.DAISY_ACE_OPENPANEL_TELEMETRY_URL) {
-                        _OpenPanel_url = jsonInfo.DAISY_ACE_OPENPANEL_TELEMETRY_URL;
-                      }
+                  const jsonInfo = JSON.parse(data);
+                  if (applyOpenPanelRemoteInfo(jsonInfo)) {
+                    remoteApplied = true;
+                    try {
+                      fs.ensureDirSync(paths.data);
+                      fs.writeFileSync(
+                        path.join(paths.data, OPENPANEL_TELEMETRY_CACHE_FILENAME),
+                        data,
+                        {
+                          mode: 0o600,
+                        },
+                      );
+                    } catch (err) {
+                      console.error(err);
                     }
+                  }
                 } catch (err) {
                     console.log(err);
                     // console.log(data);
