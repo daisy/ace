@@ -140,7 +140,8 @@ async function checkSingle(spineItem, epub, lang, doNotReportMedia, axeRunner) {
       Object.getOwnPropertyNames(results.data).forEach((key) => {
         if (!Array.isArray(results.data[key])) return;
         results.data[key].forEach((item) => {
-          if (item.src) {
+          const hasSource = !!item.src;
+          if (hasSource) {
             if (Array.isArray(item.src)) {
               item.src = item.src.map((srcItem) => {
                 if (srcItem.src) {
@@ -177,20 +178,20 @@ async function checkSingle(spineItem, epub, lang, doNotReportMedia, axeRunner) {
                 console.log(item.src);
               }
             }
-            if (item.cfi) {
-              if (LOG_DEBUG_URLS) {
-                console.log("----- CFI 1");
-                console.log(spineItem.relpath);
-                console.log(item.cfi);
-              }
-              // encodeURIComponent_RFC3986
-              item.location = `${encodeURI(spineItem.relpath)}#epubcfi(${encodeURI(item.cfi)})`;
-              if (LOG_DEBUG_URLS) {
-                console.log("----- CFI 2");
-                console.log(item.location);
-              }
-              delete item.cfi;
+          }
+          if (item.cfi && (hasSource || key === 'inline-svg-images')) {
+            if (LOG_DEBUG_URLS) {
+              console.log("----- CFI 1");
+              console.log(spineItem.relpath);
+              console.log(item.cfi);
             }
+            // encodeURIComponent_RFC3986
+            item.location = `${encodeURI(spineItem.relpath)}#epubcfi(${encodeURI(item.cfi)})`;
+            if (LOG_DEBUG_URLS) {
+              console.log("----- CFI 2");
+              console.log(item.location);
+            }
+            delete item.cfi;
           }
         });
       });

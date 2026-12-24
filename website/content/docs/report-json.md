@@ -81,6 +81,14 @@ The fields under `data` contain extracted `images`, `audios`, `canvases`, `embed
   },
 ```
 
+Named inline SVG images and inline SVGs with an explicit `img` role can be
+listed separately in `data["inline-svg-images"]`. These entries include a
+`location` and, when present, a `name`, `role`, or associated description.
+They do not have a file `src` or an HTML preview. They describe the source
+SVGs rather than the current accessibility tree, and do not change the
+report's accessibility assertions. Existing file-backed image entries remain in
+`data.images`.
+
 ### Properties
 
 These publication-wide properties describe different aspects of the EPUB as being present or absent.
