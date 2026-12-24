@@ -1,0 +1,11 @@
+{
+  "logging": {
+    "level": "info",
+    "fileName": "ace.log",
+    "maxMinutes": 5,
+    "DAISY_ACE_TELEMETRY": true,
+    "DAISY_ACE_OPENPANEL_TELEMETRY_CLIENT_ID": "",
+    "DAISY_ACE_OPENPANEL_TELEMETRY_CLIENT_SECRET": "",
+    "DAISY_ACE_OPENPANEL_TELEMETRY_URL": ""
+  }
+}

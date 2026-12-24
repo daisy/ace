@@ -1,0 +1,72 @@
+{
+  "name": "@daisy/ace-axe-runner-electron",
+  "version": "1.4.7-alpha.1",
+  "description": "Electron-based Axe runner for Ace",
+  "bugs": {
+    "url": "https://github.com/daisy/ace/issues"
+  },
+  "license": "MIT",
+  "author": {
+    "name": "DAISY developers",
+    "url": "http://www.daisy.org/",
+    "organization": "DAISY Consortium"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/daisy/ace",
+    "directory": "packages/ace-axe-runner-electron"
+  },
+  "bin": {
+    "ace-electron": "./bin/ace.js"
+  },
+  "files": [
+    "out/src",
+    "bin"
+  ],
+  "type": "module",
+  "main": "./out/src/index.js",
+  "types": "./out/src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./out/src/index.d.ts",
+      "import": "./out/src/index.js",
+      "default": "./out/src/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "taze:minor": "npm exec --no --offline -- taze --maturity-period 3 --all --force --include-locked --concurrency 10 --loglevel debug --cwd .",
+    "taze:major": "npm exec --no --offline -- taze major --maturity-period 3 --all --force --include-locked --concurrency 10 --loglevel debug --cwd .",
+    "taze": "npm run taze:minor ; npm run taze:major",
+    "ts6-check": "tsc6 --noEmit --project ./tsconfig.json",
+    "ts6-check:VERBOSE": "tsc6 --showConfig --project ./tsconfig.json && echo \"####################\" && tsc6 --listFilesOnly --project ./tsconfig.json && echo \"####################\" && tsc6 --noEmit --project ./tsconfig.json --extendedDiagnostics --diagnostics",
+    "ts6-check:VERBOSE-X": "tsc6 --showConfig --project ./tsconfig.json && echo \"####################\" && tsc6 --listFilesOnly --explainFiles --project ./tsconfig.json && echo \"####################\" && tsc6 --noEmit --project ./tsconfig.json --extendedDiagnostics --diagnostics --explainFiles",
+    "ts6-check:watch": "tsc6 --noEmit --project ./tsconfig.json --watch --excludeDirectories **/node_modules",
+    "ts7-check": "tsc --noEmit --project ./tsconfig.json",
+    "ts7-check:VERBOSE": "tsc --showConfig --project ./tsconfig.json && echo \"####################\" && tsc --noEmit --project ./tsconfig.json --listFiles --extendedDiagnostics --diagnostics",
+    "ts7-check:VERBOSE-X": "tsc --showConfig --project ./tsconfig.json && echo \"####################\" && tsc --noEmit --project ./tsconfig.json --listFiles --extendedDiagnostics --diagnostics --explainFiles",
+    "ts7-check:watch": "tsc --noEmit --project ./tsconfig.json --watch --excludeDirectories **/node_modules",
+    "tsrs-check": "tsrs --noEmit --project ./tsconfig.json",
+    "tsrs-check:VERBOSE": "tsrs --showConfig --project ./tsconfig.json && echo \"####################\" && tsrs --noEmit --project ./tsconfig.json --listFiles --extendedDiagnostics --diagnostics",
+    "tsrs-check:VERBOSE-X": "tsrs --showConfig --project ./tsconfig.json && echo \"####################\" && tsrs --noEmit --project ./tsconfig.json --listFiles --extendedDiagnostics --diagnostics --explainFiles",
+    "build-local": "tsc -p tsconfig.json",
+    "clean": "rimraf out",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@daisy/ace-cli-shared": "1.4.7-alpha.1",
+    "@daisy/ace-core": "1.4.7-alpha.1",
+    "mime-types": "^3.0.2"
+  },
+  "devDependencies": {
+    "@types/mime-types": "^3.0.1",
+    "electron": "^45.8.2"
+  },
+  "engines": {
+    "node": ">=22.0.0",
+    "npm": ">=11.0.0"
+  }
+}

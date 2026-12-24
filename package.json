@@ -1,0 +1,105 @@
+{
+  "name": "ace-ts",
+  "version": "1.4.7-alpha.1",
+  "private": true,
+  "description": "Monorepo for the DAISY ACE tooling packages",
+  "license": "MIT",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build-ts6": "npm run clean && tsc6 -b tsconfig.json && npm run buildx --workspaces --if-present",
+    "build-ts7": "npm run clean && tsc -b tsconfig.json && npm run buildx --workspaces --if-present",
+    "build-tsrs": "npm run clean && tsrs -b tsconfig.json && npm run buildx --workspaces --if-present",
+    "build-no-working": "npm run build --workspaces --if-present",
+    "clean": "npm run clean --workspaces --if-present && npm run clean-out && npm run clean-gen-js",
+    "clean-out": "rimraf --glob \"packages/*/out\"",
+    "clean-gen-js": "rimraf --glob \"packages/*/gen-js\"",
+    "clean-node-modules": "rimraf --glob \"packages/*/node_modules\" \"node_modules\"",
+    "clean-all": "npm run clean && npm run clean-node-modules",
+    "lint": "oxlint --type-aware && echo 'Linting success.'",
+    "lint:fix": "oxlint --type-aware --fix && echo 'Linting fix success.'",
+    "fmt": "oxfmt && echo 'Formatting success.'",
+    "fmt:check": "oxfmt --check && echo 'Formatting check success.'",
+    "ts7-version": "tsc --version",
+    "ts6-version": "tsc6 --version",
+    "ts6-check": "npm run ts6-check --workspaces --if-present",
+    "ts6-check:VERBOSE": "npm run ts6-check:VERBOSE --workspaces --if-present",
+    "ts6-check:VERBOSE-X": "npm run ts6-check:VERBOSE-X --workspaces --if-present",
+    "ts6-check:watch": "npm run ts6-check:watch --workspaces --if-present",
+    "ts7-check": "npm run ts7-check --workspaces --if-present",
+    "ts7-check:VERBOSE": "npm run ts7-check:VERBOSE --workspaces --if-present",
+    "ts7-check:VERBOSE-X": "npm run ts7-check:VERBOSE-X --workspaces --if-present",
+    "ts7-check:watch": "npm run ts7-check:watch --workspaces --if-present",
+    "tsrs-check": "npm run tsrs-check --workspaces --if-present",
+    "tsrs-check:VERBOSE": "npm run tsrs-check:VERBOSE --workspaces --if-present",
+    "tsrs-check:VERBOSE-X": "npm run tsrs-check:VERBOSE-X --workspaces --if-present",
+    "main:ts": "node ./src/main.ts",
+    "main:js": "node ./out/src/main.js",
+    "taze:minor": "npm exec --no --offline -- taze --maturity-period 3 --all --force --include-locked --concurrency 10 --loglevel debug --cwd .",
+    "taze:major": "npm exec --no --offline -- taze major --maturity-period 3 --all --force --include-locked --concurrency 10 --loglevel debug --cwd .",
+    "taze:local": "npm run taze:minor ; npm run taze:major",
+    "taze": "npm run taze:local ; npm run taze --workspaces --if-present",
+    "npmi:dev": "NODE_ENV=development sfw --verbose npm install --ignore-scripts --min-release-age=3 --allow-git=root --foreground-scripts && npm run electron-postinstall && npm run puppeteer-postinstall && npm run jest-electron-postinstall",
+    "npmi:prod": "NODE_ENV=production sfw --verbose npm ci --ignore-scripts --min-release-age=3 --allow-git=root --foreground-scripts && npm run electron-postinstall && npm run puppeteer-postinstall && npm run jest-electron-postinstall",
+    "electron-postinstall": "cd node_modules/electron && cross-env DEBUG=@electron/get* force_no_cache=false electron_config_cache=\"$(npm config get cache)\" npm_config_arch=arm64 ELECTRON_INSTALL_ARCH=arm64 node install.js --cpu=arm64 ; cd -",
+    "puppeteer-postinstall": "cd node_modules/puppeteer && cross-env DEBUG=* PUPPETEER_SKIP_CHROMIUM_DOWNLOAD='' PUPPETEER_SKIP_FIREFOX_DOWNLOAD=true PUPPETEER_EXECUTABLE_PATH='' node install.mjs ; cd -",
+    "test": "npm run test:vitest",
+    "test:vitest": "npm run test:vitest:unit && npm run test:vitest:browser && npm run test:vitest:puppeteer && npm run test:vitest:puppeteer-cli && npm run test:vitest:electron && npm run test:vitest:electron-cli",
+    "test:vitest:unit": "cross-env NODE_ENV=development JEST_TESTS=1 vitest run --project unit",
+    "test:vitest:browser": "cross-env NODE_ENV=development JEST_TESTS=1 vitest run --project browser",
+    "test:vitest:puppeteer": "cross-env NODE_ENV=development JEST_TESTS=1 vitest run --project puppeteer",
+    "test:vitest:puppeteer-cli": "cross-env NODE_ENV=development JEST_TESTS=1 vitest run --project puppeteer-cli",
+    "test:vitest:electron": "cross-env ELECTRON_RUN_AS_NODE=1 NODE_ENV=development JEST_TESTS=1 AXE_ELECTRON_RUNNER=true DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS electron ./node_modules/vitest/vitest.mjs run --project electron",
+    "test:vitest:electron-cli": "cross-env NODE_ENV=development JEST_TESTS=1 AXE_ELECTRON_RUNNER=true DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS vitest run --project electron-cli",
+    "test:jest": "npm run test:jest:unit && npm run test:jest:browser && npm run test:jest:puppeteer && npm run test:jest:puppeteer-cli && npm run test:jest:electron && npm run test:jest:electron-cli",
+    "test:jest:unit": "cross-env NODE_ENV=development JEST_TESTS=1 NODE_OPTIONS=--experimental-vm-modules jest --config=jest.config-unit.js --runInBand --bail=1 --no-cache",
+    "test:jest:browser": "cross-env NODE_ENV=development JEST_TESTS=1 NODE_OPTIONS=--experimental-vm-modules jest --config=jest.config.cjs --runInBand --bail=1 --no-cache",
+    "test:jest:puppeteer": "cross-env NODE_ENV=development JEST_TESTS=1 NODE_OPTIONS=--experimental-vm-modules jest --config=jest.config-puppeteer.js --runInBand --bail=1 --no-cache",
+    "test:jest:puppeteer-cli": "cross-env NODE_ENV=development JEST_TESTS=1 NODE_OPTIONS=--experimental-vm-modules jest --config=jest.config-cli.js --runInBand --bail=1 --no-cache",
+    "test:jest:electron": "cross-env NODE_ENV=development JEST_TESTS=1 NODE_OPTIONS=--experimental-vm-modules AXE_ELECTRON_RUNNER=true DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS jest --config=jest.config-electron.js --runInBand --bail=1 --no-cache",
+    "test:jest:electron-cli": "cross-env NODE_ENV=development JEST_TESTS=1 NODE_OPTIONS=--experimental-vm-modules AXE_ELECTRON_RUNNER=true DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS jest --config=jest.config-cli.js --runInBand --bail=1 --no-cache",
+    "jest-electron-postinstall": "npm run patchElectronJestRunner1 && npm run patchElectronJestRunner2 && npm run patchElectronJestRunner3",
+    "patchElectronJestRunner1": "echo \" \" >> \"./node_modules/@kayahr/jest-electron-runner/lib/main/electron/electron_process_injected_code.js\"",
+    "patchElectronJestRunner2": "echo \";electron_1.protocol.registerSchemesAsPrivileged([{privileges: {allowServiceWorkers: false,bypassCSP: false,corsEnabled: true,secure: true,standard: true,stream: true,supportFetchAPI: true},scheme: 'acehttps'}]);\" >> \"./node_modules/@kayahr/jest-electron-runner/lib/main/electron/electron_process_injected_code.js\"",
+    "patchElectronJestRunner3": "echo \";electron_1.app.commandLine.appendSwitch('disable-gpu');\" >> \"./node_modules/@kayahr/jest-electron-runner/lib/main/electron/electron_process_injected_code.js\""
+  },
+  "devDependencies": {
+    "@kayahr/jest-electron-runner": "^29.15.0",
+    "@types/node": "^26.6.12",
+    "@typescript/native": "npm:typescript@^7.1.2",
+    "@typescript/typescript6": "^6.0.2",
+    "cross-env": "^10.1.0",
+    "jest": "^30.5.2",
+    "json-diff": "^1.0.6",
+    "oxfmt": "^0.83.0",
+    "oxlint": "1.98.0",
+    "oxlint-tsgolint": "7.1.2000",
+    "rimraf": "^6.1.6",
+    "taze": "^21.3.0",
+    "tsrs": "^7.1.0",
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "electron": "^45.8.2"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "npm",
+      "version": ">=12.2.3",
+      "onFail": "error"
+    },
+    "runtime": {
+      "name": "node",
+      "onFail": "error"
+    }
+  },
+  "engines": {
+    "node": ">=22.0.0",
+    "npm": ">=11.0.0"
+  },
+  "allowScripts": {
+    "electron@41.10.7": true,
+    "puppeteer@24.43.1": true
+  }
+}

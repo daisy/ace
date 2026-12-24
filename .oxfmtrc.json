@@ -1,0 +1,17 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "singleQuote": true,
+  "ignorePatterns": [
+    "pi-session-2*",
+    "**/node_modules/**",
+    "**/out/**",
+    ".flox/**",
+    ".vera/**",
+    ".pi/**",
+    "tests",
+    "package-lock.json",
+    ".agents",
+    "packages/ace-report/src/report-template.handlebars",
+    "packages/ace-report/src/report-template-assets/**"
+  ]
+}

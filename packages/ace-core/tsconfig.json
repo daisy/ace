@@ -1,0 +1,18 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "include": ["src/**/*", "src/**/*.json"],
+  "exclude": ["gen-js", "out", "node_modules"],
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "./out",
+    "tsBuildInfoFile": "./out/tsconfig.tsbuildinfo"
+  },
+  "references": [
+    { "path": "../ace-localize" },
+    { "path": "../ace-logger" },
+    { "path": "../epub-utils" },
+    { "path": "../ace-report" },
+    { "path": "../ace-report-axe" },
+    { "path": "../jest-puppeteer" }
+  ]
+}

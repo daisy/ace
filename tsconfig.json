@@ -1,0 +1,56 @@
+{
+  "extends": "./tsconfig.base.json",
+  "references": [
+    {
+      "path": "./packages/ace-config"
+    },
+    {
+      "path": "./packages/ace-localize"
+    },
+    {
+      "path": "./packages/ace-logger"
+    },
+    {
+      "path": "./packages/epub-utils"
+    },
+    {
+      "path": "./packages/puppeteer-utils"
+    },
+    {
+      "path": "./packages/ace-axe-runner-puppeteer"
+    },
+    {
+      "path": "./packages/jest-puppeteer"
+    },
+    {
+      "path": "./packages/jest-env-puppeteer"
+    },
+    {
+      "path": "./packages/ace-report"
+    },
+    {
+      "path": "./packages/ace-report-axe"
+    },
+    {
+      "path": "./packages/ace-core"
+    },
+    {
+      "path": "./packages/ace-cli-shared"
+    },
+    {
+      "path": "./packages/ace-axe-runner-electron"
+    },
+    {
+      "path": "./packages/ace-cli"
+    },
+    {
+      "path": "./packages/ace-core-legacy"
+    },
+    {
+      "path": "./packages/ace-http"
+    },
+    {
+      "path": "./packages/ace"
+    }
+  ]
+}

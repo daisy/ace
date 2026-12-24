@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "include": ["src/**/*", "src/**/*.json"],
+  "exclude": ["gen-js", "out", "node_modules"],
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "./out",
+    "tsBuildInfoFile": "./out/tsconfig.tsbuildinfo"
+  },
+  "references": [{ "path": "../ace-cli-shared" }, { "path": "../ace-core" }]
+}

@@ -1,0 +1,7 @@
+#include .gitignore
+
+.flox
+package-lock.json
+pnpm-lock.yaml
+**/report-template-assets/**/*
+**/scripts/**/*

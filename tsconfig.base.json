@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "files": ["types.d.ts"],
+  "include": ["src/**/*", "src/**/*.json"],
+  "exclude": ["gen-js", "out", "node_modules"],
+  "compilerOptions": {
+    "removeComments": true,
+    "strict": true,
+    "exactOptionalPropertyTypes": true,
+    "noUnusedLocals": true,
+    "noImplicitOverride": true,
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+    "skipLibCheck": true,
+    "verbatimModuleSyntax": true,
+    "rewriteRelativeImportExtensions": true,
+    "incremental": true,
+    "composite": true,
+    "module": "NodeNext",
+    "moduleResolution": "nodenext",
+    "lib": ["esnext", "dom"],
+    "target": "esnext",
+    "allowJs": false,
+    "noEmit": false,
+    "forceConsistentCasingInFileNames": false,
+    "resolveJsonModule": true,
+    "types": ["node"]
+  }
+}

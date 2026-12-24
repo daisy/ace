@@ -1,0 +1,18 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript"],
+  "categories": {
+    "correctness": "error"
+  },
+  "ignorePatterns": [
+    "**/gen-js/**",
+    "pi-session-2*",
+    "**/node_modules/**",
+    "**/out/**",
+    ".flox/**",
+    ".vera/**",
+    ".pi/**",
+    "tests",
+    "package-lock.json"
+  ]
+}
