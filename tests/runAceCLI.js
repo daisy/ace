@@ -6,7 +6,10 @@ const path = require('path');
 const spawn = require('cross-spawn');
 // const spawnSync = require('child_process').spawnSync;
 
-const EXE_PATH_ELECTRON = path.resolve(__dirname, '../packages/ace-axe-runner-electron/out/src/cli.js');
+const EXE_PATH_ELECTRON = path.resolve(
+  __dirname,
+  '../packages/ace-axe-runner-electron/out/src/cli.js',
+);
 
 const EXE_PATH = process.env.AXE_ELECTRON_RUNNER
   ? // path.resolve(__dirname, '../node_modules/.bin/electron.cmd') :

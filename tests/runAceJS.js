@@ -4,9 +4,7 @@ const path = require('path');
 
 // The bundled Jest runtime of the Electron runner does not support requiring
 // ES modules, so load them through Node's native require instead.
-const nativeRequire = process
-  .getBuiltinModule('node:module')
-  .createRequire(__filename);
+const nativeRequire = process.getBuiltinModule('node:module').createRequire(__filename);
 
 const ace = nativeRequire('@daisy/ace-core').default;
 const logger = nativeRequire('@daisy/ace-logger');
@@ -23,7 +21,7 @@ if (process.env.AXE_ELECTRON_RUNNER) {
   const EventEmitter = require('events');
   class ElectronMockMainRendererEmitter extends EventEmitter {}
   const eventEmmitter = new ElectronMockMainRendererEmitter();
-  eventEmmitter.send = eventEmmitter.emit;
+  eventEmmitter.send = (...args) => eventEmmitter.emit(...args);
   eventEmmitter.ace_notElectronIpcMainRenderer = true;
 
   const CONCURRENT_INSTANCES = 4; // same as the Puppeteer Axe runner
@@ -34,7 +32,9 @@ if (process.env.AXE_ELECTRON_RUNNER) {
   const electronPackageRoot = path.dirname(
     nativeRequire.resolve('@daisy/ace-axe-runner-electron/package.json'),
   );
-  const prepareLaunch = nativeRequire(path.join(electronPackageRoot, 'out/src/init.js')).prepareLaunch;
+  const prepareLaunch = nativeRequire(
+    path.join(electronPackageRoot, 'out/src/init.js'),
+  ).prepareLaunch;
   prepareLaunch(eventEmmitter, CONCURRENT_INSTANCES);
 } else {
   axeRunnerPuppeteer = nativeRequire('@daisy/ace-axe-runner-puppeteer').default;

@@ -115,7 +115,7 @@ describe('Running the CLI', () => {
 
   describe('with a valid input', () => {
     test('raises no log warnings', () => {
-      const { stdout, stderr, status } = ace(['base-epub-30'], {
+      const { stdout, status } = ace(['base-epub-30'], {
         cwd: path.resolve(__dirname, '../data'),
       });
       const log = stripAnsi(stdout);
@@ -124,7 +124,7 @@ describe('Running the CLI', () => {
       expect(status).toBe(0);
     });
     test('prints the "Done" info', () => {
-      const { stdout, stderr, status } = ace(['base-epub-30'], {
+      const { stdout, status } = ace(['base-epub-30'], {
         cwd: path.resolve(__dirname, '../data'),
       });
       const log = stripAnsi(stdout);
@@ -136,7 +136,7 @@ describe('Running the CLI', () => {
 
   describe('raises a warning', () => {
     test('when the EPUB Content Docs have unusual extensions', () => {
-      const { stdout, stderr, status } = ace(['issue-122'], {
+      const { stdout, status } = ace(['issue-122'], {
         cwd: path.resolve(__dirname, '../data'),
       });
       const log = stripAnsi(stdout);
@@ -151,7 +151,7 @@ describe('Running the CLI', () => {
     });
 
     test('when the EPUB contains SVG Content Documents', () => {
-      const { stdout, stderr, status } = ace(['feat-svg'], {
+      const { stdout, status } = ace(['feat-svg'], {
         cwd: path.resolve(__dirname, '../data'),
       });
       const log = stripAnsi(stdout);
@@ -165,30 +165,31 @@ describe('Running the CLI', () => {
 
   describe('does not raise a warning', () => {
     test('when a named character reference is used in XHTML', () => {
-      const { stdout, stderr, status } = ace(['issue-182'], {
+      const { stdout, status } = ace(['issue-182'], {
         cwd: path.resolve(__dirname, '../data'),
       });
       const log = stripAnsi(stdout);
-      expect(/^warn:\s+\[xmldom error\]	entity not found/m.test(log)).toBe(false);
+      // eslint-disable-next-line no-control-regex -- the logger emits a literal tab here
+      expect(/^warn:\s+\[xmldom error\]\tentity not found/m.test(log)).toBe(false);
 
       expect(status).toBe(0);
     });
   });
 
   test('without return-2-on-validation-error set to true should exit with return code 0', () => {
-    const { stdout, stderr, status } = ace(['has-violations'], {
+    const { status } = ace(['has-violations'], {
       cwd: path.resolve(__dirname, '../data'),
     });
     expect(status).toBe(0);
   });
   test('with return-2-on-validation-error alias set to true should exit with return code 2', () => {
-    const { stdout, stderr, status } = ace(['-E', 'has-violations'], {
+    const { status } = ace(['-E', 'has-violations'], {
       cwd: path.resolve(__dirname, '../data'),
     });
     expect(status).toBe(2);
   });
   test('with return-2-on-validation-error set to true should exit with return code 2', () => {
-    const { stdout, stderr, status } = ace(['--exiterror2', 'has-violations'], {
+    const { status } = ace(['--exiterror2', 'has-violations'], {
       cwd: path.resolve(__dirname, '../data'),
     });
     expect(status).toBe(2);

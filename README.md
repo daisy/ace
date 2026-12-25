@@ -12,14 +12,14 @@ Ace, the Accessibility Checker for EPUB, is a tool developed by the [DAISY Conso
 
 Ace is a tool to run automated accessibility checks for EPUB Publications, in order to assist in the evaluation of conformance to the [EPUB Accessibility](http://www.idpf.org/epub/latest/accessibility) specification.
 
-It is important to keep in mind that only a limited portion of accessibility checks can be automated, and therefore __Ace is just a helper tool to assist in a broader, human-driven, evaluation process__.
+It is important to keep in mind that only a limited portion of accessibility checks can be automated, and therefore **Ace is just a helper tool to assist in a broader, human-driven, evaluation process**.
 
 Under the hood, Ace currently runs the [axe engine for automated testing of HTML](https://github.com/dequelabs/axe-core), developed by the good folks at Deque Systems.
 
 ## Getting started
 
- * Prerequisite: NodeJS version 22 or higher
- * Install Ace: `npm install --global @daisy/ace`
+- Prerequisite: NodeJS version 22 or higher
+- Install Ace: `npm install --global @daisy/ace`
 
 If everything went smoothly, you should now be able to run the `ace` command in your shell.
 
@@ -33,6 +33,7 @@ Several publishers and service providers have integrated Ace in their production
 - Vital Source
 
 Some tools based on Ace are also well worth checking out:
+
 - [Ace plugin for Sigil](https://www.mobileread.com/forums/showthread.php?t=294678). It allows to run Ace checks directly from the Sigil EPUB editor. Check this [screencast](https://screencast-o-matic.com/watch/cF1hQNb9LX) for a quick demo.
 - [Ace plugin for Calibre](https://www.mobileread.com/forums/showthread.php?t=313848), developed by @thiagoeec. It allows to run Ace checks directly from Calibre, the ebook manager.
 

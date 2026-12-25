@@ -31,7 +31,7 @@ export default defineConfig({
           globals: true,
           include: ['packages/*/src/**/*.browser.test.ts'],
           exclude: ['**/node_modules/**', '**/out/**', '**/gen-js/**'],
-          environment: './vitest-environment-puppeteer.ts',
+          environment: './tests/vitest-environment-puppeteer.ts',
           pool: 'forks',
           fileParallelism: false,
           testTimeout: 60_000,

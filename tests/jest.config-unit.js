@@ -7,10 +7,10 @@ module.exports = {
     '<rootDir>/packages/[^/]+/src/.*\\.browser\\.test\\.ts$',
   ]),
   transform: {
-    '^.+\\.ts$': '<rootDir>/jest-transform-strip-ts.cjs',
+    '^.+\\.ts$': '<rootDir>/tests/jest-transform-strip-ts.cjs',
   },
   moduleNameMapper: {
-    '^vitest$': '<rootDir>/jest-vitest-shim.mjs',
+    '^vitest$': '<rootDir>/tests/jest-vitest-shim.mjs',
     '^(\\.\\.?/.*)\\.js$': '$1',
   },
 };
