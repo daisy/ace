@@ -73,7 +73,7 @@ You must ignore the `./.git/` directories inside the current working directory, 
 
 You are not allowed to read or write files outside the project folder. Your read/write access to the filesystem is strictly limited to the current working folder, and the operating system's temporary directory.
 
-Code styling rules are checked by linting tools executed during a build. The deterministic ESLINT ruleset is combined with a few project-specific ad-hoc checks, for example to flag incorrect usage of `import { xxx } from "src/**/*"` statements instead of `import { xxx } from "readium-desktop/**/*"` Your role is to help remediate reported linting issues, and to apply additional constraints not already expressed via linting:
+Code styling rules are checked by linting tools executed during a build. Your role is to help remediate reported linting issues, and to apply additional constraints not already expressed via linting:
 
 - Do not introduce unnecessary single-use function wrappers when the code could be inlined instead.
 - Avoid writing small trivial tests, focus your tokens on tricky edge cases.
@@ -91,6 +91,4 @@ TODO.
 
 ## Testing
 
-TODO.
-
-- `npm run test` is not working yet.
+- Execute `npm run test`.

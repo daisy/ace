@@ -39,7 +39,7 @@ const cleanupElectronJestStderr = (str, lineBreaks) => {
     s = s.replace(/^.*inotify_init.+$/gm, '');
     s = s.replace(/^.*Fontconfig warning:.+$/gm, ''); // sudo fc-cache -f -v
     s = s.replace(/^.*NODE_OPTION.+$/gm, ''); // NODE_OPTIONS=--use-openssl-ca
-    s = s.replace(/^.*Failed to connect to the bus.+$/gm, ''); // DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS yarn test-electron[-cli]
+    s = s.replace(/^.*Failed to connect to the bus.+$/gm, ''); // DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS npm run test-electron[-cli]
     s = s.replace(/^.*gpu_persistent_cache\.cc.+$/gm, '');
     s = s.replace(/[ \t]+$/gm, '');
     if (lineBreaks) s = s.replace(/\n/gm, ' ');

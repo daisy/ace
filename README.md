@@ -1,7 +1,7 @@
 # Ace, by DAISY
 
-[![Version](https://img.shields.io/npm/v/@daisy/ace.svg)](https://www.npmjs.com/package/@daisy/ace)
 [![License](https://img.shields.io/npm/l/@daisy/ace.svg)](LICENSE)
+[![Version](https://img.shields.io/npm/v/@daisy/ace.svg)](https://www.npmjs.com/package/@daisy/ace)
 [![Downloads](https://img.shields.io/npm/dm/@daisy/ace.svg)](https://www.npmjs.com/package/@daisy/ace)  
 [![Open Bugs](https://img.shields.io/github/issues-raw/daisy/ace/bug.svg)](https://github.com/daisy/ace/issues)
 [![Socket Security](https://badge.socket.dev/npm/package/@daisy/ace/1.4.6)](https://badge.socket.dev/npm/package/@daisy/ace/1.4.6)
