@@ -12,7 +12,9 @@
     ".flox/**",
     ".vera/**",
     ".pi/**",
-    "tests",
+    "tests/data",
+    "tests/__tests__/__snapshots__",
+    "tests/__tests__/__vitest_snapshots__",
     "package-lock.json"
   ]
 }
