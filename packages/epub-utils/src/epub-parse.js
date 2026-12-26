@@ -183,7 +183,7 @@ function parseMetadata(doc, select, epub) {
       refines = refines.trim();
       if (refines) {
         // isEPUB3 implied
-        if (md === "source-of" && meta.textContent === "pagination" && sourcesById.get(refines)) {
+        if (md === "source-of" && meta.textContent.trim() === "pagination" && sourcesById.get(refines)) {
           dcSourceAdded = true;
           addMeta(`dc:source`, sourcesById.get(refines), result);
           return;

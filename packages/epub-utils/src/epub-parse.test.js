@@ -71,6 +71,11 @@ describe('EPUB 3 pagination source', () => {
     expect(source).toBe('Print edition');
   });
 
+  test('allows indentation around the pagination value', async () => {
+    const source = await parseSources('<meta property="source-of" refines="#print">\n  pagination\n</meta>');
+    expect(source).toBe('Print edition');
+  });
+
   test('does not substitute an unrelated source for a missing target', async () => {
     const source = await parseSources('<meta property="source-of" refines="#missing">pagination</meta>');
     expect(source).toBeUndefined();
