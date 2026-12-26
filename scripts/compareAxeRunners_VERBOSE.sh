@@ -35,4 +35,7 @@ node ./scripts/normalise_report_json.js ./CompareAxeRunners/PuppeteerAxeRunner/r
 node ./scripts/normalise_report_json.js ./CompareAxeRunners/ElectronAxeRunner/report.json
 
 echo "Report difference:"
-node node_modules/json-diff/bin/json-diff.js ./CompareAxeRunners/PuppeteerAxeRunner/report_normalised.json ./CompareAxeRunners/ElectronAxeRunner/report_normalised.json
+
+diff -u <(jq -S . ./CompareAxeRunners/PuppeteerAxeRunner/report_normalised.json) <(jq -S . ./CompareAxeRunners/ElectronAxeRunner/report_normalised.json)
+
+#node node_modules/json-diff/bin/json-diff.js ./CompareAxeRunners/PuppeteerAxeRunner/report_normalised.json ./CompareAxeRunners/ElectronAxeRunner/report_normalised.json

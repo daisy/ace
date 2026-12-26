@@ -12,7 +12,7 @@ description: "Learn how to use Taze to check for updates in NPM package dependen
 
 ## Automated checks
 
-When the user asks for Taze, execute the following commands exactly as they are:
+When the user asks for Taze (or to check for available NPM package updates), execute the following commands exactly as they are, for each package inside the `./packages` folder:
 
 1. check "minor" updates: `npm exec --no --offline --cache /tmp/empty-npm-cache -- taze --json --maturity-period 3 --fail-on-outdated --force --include-locked --concurrency 10 --loglevel error --cwd .`
 2. check "major" updates: `npm exec --no --offline --cache /tmp/empty-npm-cache -- taze --json major --maturity-period 3 --fail-on-outdated --force --include-locked --concurrency 10 --loglevel error --cwd .`

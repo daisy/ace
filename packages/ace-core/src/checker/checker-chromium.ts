@@ -83,6 +83,11 @@ async function checkSingle(
     }
 
     const scriptContents: string[] = [];
+
+    if (process.env.AXE_SKIP_COLOR_CONTRAST) {
+      scriptContents.push(`window.__skipColorContrast__=true;`);
+    }
+
     let localePath = '';
     try {
       winston.debug(`- Axe locale: [${lang}]`);

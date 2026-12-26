@@ -1,9 +1,10 @@
-const path = require('path');
+//const path = require('path');
 const fs = require('fs');
 
 const args = process.argv.slice(2);
 const arg0 = args[0]; // .replace(/^'/, "").replace(/'$/, "");
 
+// eslint-disable-next-line no-unused-vars
 function sortObject(ownerKey, obj) {
   if (obj === null) {
     return null;
@@ -76,18 +77,25 @@ function sortObject(ownerKey, obj) {
   return newObj;
 }
 
-console.log('NORMLIZE REPORT JSON: ', arg0);
-const filePath = path.join(process.cwd(), arg0);
+//console.log('NORMALIZE REPORT JSON: ', arg0);
+
+const filePath = arg0; // path.join(process.cwd(), arg0);
+//console.log(filePath);
 let fileStr = fs.readFileSync(filePath, { encoding: 'utf8' });
 // console.log(fileStr.substr(0, 100));
 fileStr = fileStr.replace(/^(\s+"path": "\/var\/)[^"]+"/gm, '$1"');
+fileStr = fileStr.replace(/^(\s+"path": "\/tmp\/)[^"]+"/gm, '$1"');
 fileStr = fileStr.replace(/^(\s+"location": ")[^"]+"/gm, '$1"');
 // fileStr = fileStr.replace(/^(\s+"html": ").+(",|"$)/gm, "$1$2");
 fileStr = fileStr.replace(/^(\s+"src": ")([^"]+)(")/gm, (match, $1, $2, $3) => {
-  const toFind = 'file:/var/';
-  const i = $2.indexOf(toFind);
+  let toFind = 'file:/var/';
+  let i = $2.indexOf(toFind);
   if (i < 0) {
-    return match;
+    toFind = 'file:/tmp/';
+    i = $2.indexOf(toFind);
+    if (i < 0) {
+      return match;
+    }
   }
   let before = $2.substring(0, i);
   if (before.endsWith('/')) {
@@ -99,9 +107,16 @@ fileStr = fileStr.replace(/^(\s+"src": ")([^"]+)(")/gm, (match, $1, $2, $3) => {
   suffix = suffix.substring(suffix.indexOf(before));
   return `${$1}${suffix}${$3}`;
 });
+//fileStr = fileStr.replace(/,$\s+^\s+"urlRelativeToContainerRoot":\s*"[^"]+",?$/gm, "");
+//fileStr = fileStr.replace(/ xmlns=\\"http:\/\/www\.w3\.org\/1999\/xhtml\\"/g, "");
+fileStr = fileStr.replace(/^\s+"html": ".+"(,?)$/gm, '"html": "_"$1');
+
 // src: "OEBPS/assets/1/file:/var/folders/gm/ws1_n9s97y1b3z4vfgw79h240000gn/T/tmp-12919-C4XbkiF8MueB/OEBPS/assets/audio/children-FIXED.wav"
 let fileJson = JSON.parse(fileStr);
-fileJson = sortObject(undefined, fileJson);
+fileJson['dct:date'] = undefined;
+//fileJson = sortObject(undefined, fileJson);
 fileStr = JSON.stringify(fileJson, null, '\t') + '\n';
 // console.log(fileStr.substr(0, 100));
-fs.writeFileSync(`${filePath.replace('.json', '_normalised.json')}`, fileStr, { encoding: 'utf8' });
+fs.writeFileSync(`${filePath.replace(/\.json$/, '_normalised.json')}`, fileStr, {
+  encoding: 'utf8',
+});
