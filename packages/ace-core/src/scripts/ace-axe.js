@@ -236,6 +236,7 @@ daisy.ace.run = function (done) {
     {
       rules: {
         'color-contrast': { enabled: window.__skipColorContrast__ ? false : true },
+        'link-in-text-block': { enabled: window.__skipColorContrast__ ? false : true },
         bypass: { enabled: false },
         region: { enabled: false },
         'page-has-heading-one': { enabled: false },

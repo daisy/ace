@@ -33,7 +33,7 @@ diff -u <(jq -S . "$destDirElectron/report_normalised.json") <(jq -S . "$destDir
   env -u DISPLAY -u HTTP_PROXY -u HTTPS_PROXY -u NODE_OPTIONS -u NODE_USE_ENV_PROXY -u CA_CRT -u SSL_CERT_FILE -u NODE_EXTRA_CA_CERTS \
     XDG_CACHE_HOME="$XDG_CACHE_HOME" FONTCONFIG_FILE="$FONTCONFIG_FILE" \
     dbus-run-session --dbus-daemon="$DBUS_DAEMON" -- \
-    sh -c 'export DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS; export ACE_PERF=1; export AXE_SKIP_COLOR_CONTRAST=1; echo "Electron:"; xvfb-run --auto-servernum node ./packages/ace/bin/ace-electron.js -T 5000 -l en -f -V -o "$3" "$2"; echo "Puppeteer:"; xvfb-run --auto-servernum node ./packages/ace/bin/ace-puppeteer.js -T 5000 -l en -f -V -o "$4" "$2"' _ "$1" "$2" "$destDirElectron" "$destDirPuppeteer"
+    sh -c 'export DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS; export ACE_PERF=1; export DAISY_ACE_TELEMETRY=0; export AXE_SKIP_COLOR_CONTRAST=1; echo "Electron:"; xvfb-run --auto-servernum node ./packages/ace/bin/ace-electron.js -T 5000 -l en -f -V -o "$3" "$2"; echo "Puppeteer:"; xvfb-run --auto-servernum node ./packages/ace/bin/ace-puppeteer.js -T 5000 -l en -f -V -o "$4" "$2"' _ "$1" "$2" "$destDirElectron" "$destDirPuppeteer"
 
 #    echo "Electron JSON normalize..."
 #time
@@ -62,3 +62,6 @@ while IFS= read -r -d '' fullpath; do
       run_headless "$filename" "$fullpath" || { echo "fail?"; exit 1; }
     fi
 done < <(find "$EPUB_DIR" -type f -name '*.epub' -print0 | sort -z)
+
+
+#sudo_k rsync -av --no-p --no-o --no-g --chown=root:root --exclude '.git' --exclude '.vera' --exclude '.vera.lock' --exclude '.bare' --exclude '.DS_Store' --exclude '.flox/' --exclude 'node_modules/' --exclude 'out/' --exclude 'dist/' --exclude 'release/' /mnt/cow/workspace/typescript/CompareAxeRunners/ /mnt/root/workspace/CompareAxeRunners/
