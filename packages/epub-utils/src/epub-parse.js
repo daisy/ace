@@ -157,14 +157,13 @@ function parseMetadata(doc, select, epub) {
   const isEPUB3 = epub.version && epub.version.startsWith("3");
   const result = {};
   let dcSourceAdded = false;
-  let dcSource = undefined;
-  let dcSourceId = undefined;
+  const sourcesById = new Map();
+  let lastSource;
   select('/opf:package/opf:metadata/dc:*', doc).forEach((dcElem) => {
     if (isEPUB3 && dcElem.localName === "source") {
-      // if (!!dcElem.getAttribute("id")) {
-        dcSource = dcElem.textContent;
-        dcSourceId = dcElem.getAttribute("id");
-      // }
+      lastSource = dcElem.textContent;
+      const id = dcElem.getAttribute("id");
+      if (id) sourcesById.set(id, lastSource);
       return;
     }
     addMeta(`dc:${dcElem.localName}`, dcElem.textContent, result);
@@ -184,9 +183,9 @@ function parseMetadata(doc, select, epub) {
       refines = refines.trim();
       if (refines) {
         // isEPUB3 implied
-        if (md === "source-of" && meta.textContent === "pagination" && dcSource && refines === dcSourceId) {
+        if (md === "source-of" && meta.textContent === "pagination" && sourcesById.get(refines)) {
           dcSourceAdded = true;
-          addMeta(`dc:source`, dcSource, result);
+          addMeta(`dc:source`, sourcesById.get(refines), result);
           return;
         }
         // we exclude most refined metadata such as audio duration for individual spine items, or title-type=subtitle for dc:title, etc.
@@ -232,7 +231,7 @@ function parseMetadata(doc, select, epub) {
     }
   });
 
-  if (isEPUB3 && dcSource && !dcSourceAdded) {
+  if (isEPUB3 && lastSource && !dcSourceAdded) {
     // console.log("LINKS:", JSON.stringify(epub.links, null, 4));
     // console.log("METADATA 1:", JSON.stringify(result, null, 4));
     const confTo = [];
@@ -261,7 +260,7 @@ function parseMetadata(doc, select, epub) {
     // )
     confTo.find((item) => item.startsWith("http://www.idpf.org/epub/a11y/"))
     ) {
-      addMeta(`dc:source`, dcSource, result);
+      addMeta(`dc:source`, lastSource, result);
     }
     // console.log("METADATA 2:", JSON.stringify(result, null, 4));
   }
