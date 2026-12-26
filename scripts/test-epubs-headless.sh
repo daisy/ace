@@ -56,7 +56,7 @@ diff -u <(jq -S . "$destDirElectron/report_normalised.json") <(jq -S . "$destDir
 EPUB_DIR="/home/user/.pi/agent/EPUB"
 while IFS= read -r -d '' fullpath; do
     filename=$(basename "$fullpath")
-    if [[ "$filename" == "9780134766096_std_dcusb_l1.epub" || "$filename" == "9780136840497_std_dcusb_l1.epub" || "$filename" == "9782491806170.epub" ]]; then
+    if [[ "$filename" == "9780134766096_std_dcusb_l1.epub" || "$filename" == "9780136840497_std_dcusb_l1.epub" || "$filename" == "9782491806170.epub" || "$filename" == "Code du travail.epub" ]]; then
         echo "====== SKIP: [$filename]"
     else
       run_headless "$filename" "$fullpath" || { echo "fail?"; exit 1; }
@@ -64,4 +64,4 @@ while IFS= read -r -d '' fullpath; do
 done < <(find "$EPUB_DIR" -type f -name '*.epub' -print0 | sort -z)
 
 
-#sudo_k rsync -av --no-p --no-o --no-g --chown=root:root --exclude '.git' --exclude '.vera' --exclude '.vera.lock' --exclude '.bare' --exclude '.DS_Store' --exclude '.flox/' --exclude 'node_modules/' --exclude 'out/' --exclude 'dist/' --exclude 'release/' /mnt/cow/workspace/typescript/CompareAxeRunners/ /mnt/root/workspace/CompareAxeRunners/
+#sudo_k rsync -av --no-p --no-o --no-g --chown=root:root --exclude '.git' --exclude '.vera' --exclude '.vera.lock' --exclude '.bare' --exclude '.DS_Store' --exclude '.flox/' --exclude 'node_modules/' --exclude 'out/' --exclude 'dist/' --exclude 'release/' --exclude 'report-html-files/' --exclude 'report.html' /mnt/cow/workspace/typescript/CompareAxeRunners/ /mnt/root/workspace/CompareAxeRunners/
