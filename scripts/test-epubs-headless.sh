@@ -7,6 +7,10 @@ XDG_CACHE_HOME=$(mktemp -d "${TMPDIR:-/tmp}/ace-headless-cache.XXXXXX")
 
 cleanup() {
     rm -rf "$XDG_CACHE_HOME"
+    
+rm -rf ./CompareAxeRunners/*/*/report-html-files
+rm -rf ./CompareAxeRunners/*/*/report.html
+rm -rf ./CompareAxeRunners/*/*/data
 }
 trap cleanup EXIT
 trap 'exit 130' INT
@@ -64,4 +68,4 @@ while IFS= read -r -d '' fullpath; do
 done < <(find "$EPUB_DIR" -type f -name '*.epub' -print0 | sort -z)
 
 
-#sudo_k rsync -av --no-p --no-o --no-g --chown=root:root --exclude '.git' --exclude '.vera' --exclude '.vera.lock' --exclude '.bare' --exclude '.DS_Store' --exclude '.flox/' --exclude 'node_modules/' --exclude 'out/' --exclude 'dist/' --exclude 'release/' --exclude 'report-html-files/' --exclude 'report.html' /mnt/cow/workspace/typescript/CompareAxeRunners/ /mnt/root/workspace/CompareAxeRunners/
+#sudo_k rsync -av --no-p --no-o --no-g --chown=root:root --exclude '.git' --exclude '.vera' --exclude '.vera.lock' --exclude '.bare' --exclude '.DS_Store' --exclude '.flox/' --exclude 'node_modules/' --exclude 'out/' --exclude 'dist/' --exclude 'release/' --exclude 'data/' --exclude 'report-html-files/' --exclude 'report.html' /mnt/cow/workspace/typescript/CompareAxeRunners/ /mnt/root/workspace/CompareAxeRunners/
