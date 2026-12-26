@@ -166,14 +166,30 @@ async function run(
   //   console.log('RESPONSE: ', resp.url(), ' ==> ', JSON.stringify(resp.headers(), null, 4), resp.status());
   // });
 
-  await page.goto(url);
+  await page.goto(url, { waitUntil: 'domcontentloaded' });
 
   // `@daisy/puppeteer-utils` is typed against its own copy of `puppeteer-core`,
   // which is not necessarily the version bundled with `puppeteer`.
   type ScriptablePage = Parameters<typeof addScripts>[1];
   const scriptablePage = page as unknown as ScriptablePage;
-  await addScriptContents(scriptContents, scriptablePage);
-  await addScripts(scripts, scriptablePage);
+  const failed1 = await addScriptContents(scriptContents, scriptablePage);
+  if (failed1?.length) {
+    try {
+      await page.close();
+    } catch {
+      // The page is probably already closed.
+    }
+    throw new Error(`Cannot inject script contents: ${url}`);
+  }
+  const failed2 = await addScripts(scripts, scriptablePage);
+  if (failed2?.length) {
+    try {
+      await page.close();
+    } catch {
+      // The page is probably already closed.
+    }
+    throw new Error(`Cannot inject script: ${url}`);
+  }
 
   let results: DocumentCheckResult;
   try {

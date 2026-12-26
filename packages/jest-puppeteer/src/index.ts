@@ -36,14 +36,17 @@ export async function insertBody(markup: string): Promise<void> {
 
 export async function loadXHTMLPage(): Promise<void> {
   global.page = await global.browser.newPage();
-  await global.page.goto(`data:application/xhtml+xml,<!DOCTYPE html>
+  await global.page.goto(
+    `data:application/xhtml+xml,<!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="en" lang="en">
   <head>
     <title></title>
   </head>
   <body>
   </body>
-</html>`);
+</html>`,
+    { waitUntil: 'domcontentloaded' },
+  );
 }
 
 export function redirectConsole(): void {
