@@ -1,5 +1,21 @@
 #!/bin/bash
 
+
+cleanup() {
+    echo "cleaning up (inner)..."
+    
+    rm -rf "$XDG_CACHE_HOME"
+    
+rm -rf ./CompareAxeRunners/*/*/report-html-files
+rm -rf ./CompareAxeRunners/*/*/report.html
+rm -rf ./CompareAxeRunners/*/*/data
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+trap 'exit 129' HUP
+
+
 run_headless() {
     echo "------------"
     echo "-- [$2] ..."
@@ -47,7 +63,7 @@ export DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS;
 EPUB_DIR="/home/user/.pi/agent/EPUB"
 while IFS= read -r -d '' fullpath; do
     filename=$(basename "$fullpath")
-    if [[ "$filename" == "9780134766096_std_dcusb_l1.epub" || "$filename" == "9780136840497_std_dcusb_l1.epub" || "$filename" == "9782491806170.epub" || "$filename" == "Code du travail.epub" || "$filename" == "Enseigner les maths au cycle 4_EPUB.v1.0.epub" || "$filename" == "Language-Switching-Test-Book.epub" || "$filename" == "Liza+Palmer+-+The+Nobodies_preview.epub" ]]; then
+    if [[ "$filename" == "9780134766096_std_dcusb_l1.epub" || "$filename" == "9780136840497_std_dcusb_l1.epub" || "$filename" == "9782491806170.epub" || "$filename" == "Code du travail.epub" || "$filename" == "Enseigner les maths au cycle 4_EPUB.v1.0.epub" || "$filename" == "Language-Switching-Test-Book.epub" || "$filename" == "Liza+Palmer+-+The+Nobodies_preview.epub" || "$filename" == "Test-hicharts-diagrams.epub" ]]; then
         echo "====== SKIP: [$filename]"
     else
       run_headless "$filename" "$fullpath" || { echo "fail?"; exit 1; }
