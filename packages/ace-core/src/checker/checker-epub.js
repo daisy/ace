@@ -476,9 +476,9 @@ function checkReadingOrder(epub) {
 
     let pos = -1;
     let failed = undefined;
-    for (const toc of tocFilePathsAndTargetIDs) {
+    for (const [index, toc] of tocFilePathsAndTargetIDs.entries()) {
       failed = undefined;
-      const found = docs.findIndex((doc) => toc.full === doc.full);
+      const found = epub.navDoc.tocPositions?.[index] ?? docs.findIndex((doc) => toc.full === doc.full);
       if (found === -1) {
         failed = toc;
         failed.noTargetID = true;

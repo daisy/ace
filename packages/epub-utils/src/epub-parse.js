@@ -89,7 +89,64 @@ function containedFilePath(rootReal, rootLexical, baseDir, href) {
   }
 }
 
-function parseNavDoc(fullpath, epubDir) {
+// Most books need only XHTML targets. For a mixed spine, index the links in
+// spine/element order without sending stand-alone SVG documents to axe.
+function findTocPositions(hrefs, navPath, spine, packageDir, rootReal, rootLexical) {
+  const byFile = new Map();
+  const refs = hrefs.map((href) => {
+    // An escaped # belongs to the filename or ID, not to the URL delimiter.
+    const hash = href.indexOf('#');
+    const pathname = decodeURIComponent(hash === -1 ? href : href.slice(0, hash));
+    const id = hash === -1 ? '' : decodeURIComponent(href.slice(hash + 1));
+    const file = pathname ? path.join(path.dirname(navPath), pathname) : navPath;
+    if (!byFile.has(file)) byFile.set(file, new Map());
+    const ids = byFile.get(file);
+    if (!ids.has(id)) ids.set(id, { position: -1 });
+    return ids.get(id);
+  });
+
+  let position = 0;
+  const mark = (target) => {
+    if (target && target.position === -1) target.position = position++;
+  };
+  for (const item of spine) {
+    let file = item.filepath;
+    if (!file) {
+      try {
+        const href = decodeURIComponent(item.svgHref);
+        if (!byFile.has(path.join(packageDir, href))) continue;
+        file = containedFilePath(rootReal, rootLexical, packageDir, href);
+      } catch {
+        continue;
+      }
+    }
+    const ids = byFile.get(file);
+    if (!ids) continue;
+    mark(ids.get(''));
+    if (ids.size === 1 && ids.has('')) continue;
+    if (item.targetIDs) {
+      for (const { id } of item.targetIDs) mark(ids.get(id));
+    } else {
+      // Only read SVG when a TOC link requests an element in this document.
+      try {
+        const bytes = fs.readFileSync(file);
+        const head = bytes.subarray(0, 2).toString('hex');
+        const encoding = ['feff', '003c'].includes(head) ? 'utf-16be'
+          : ['fffe', '3c00'].includes(head) ? 'utf-16le' : 'utf-8';
+        const xml = new TextDecoder(encoding).decode(bytes);
+        const svg = new DOMParser({onError:errorHandler}).parseFromString(xml, 'image/svg+xml');
+        for (const el of Array.from(svg.getElementsByTagName('*'))) {
+          if (el.hasAttribute('id')) mark(ids.get(el.getAttribute('id')));
+        }
+      } catch {
+        // Unreadable SVG has no known fragment targets.
+      }
+    }
+  }
+  return refs.map((ref) => ref.position);
+}
+
+function parseNavDoc(fullpath, epubDir, getTocPositions) {
   const content = fs.readFileSync(fullpath).toString();
   const doc = new DOMParser({onError:errorHandler}).parseFromString(removeUTF8BOM(content), 'application/xhtml+xml');
 
@@ -110,10 +167,13 @@ function parseNavDoc(fullpath, epubDir) {
   }
 
   let tocHrefs = undefined;
+  let tocPositions;
   const sTOC = select('//html:nav[@epub:type="toc"]/html:ol', doc);
   if (sTOC[0]) {
     const arr2 = select('descendant::html:a/@href', sTOC[0]);
-    tocHrefs = arr2.map((o) => decodeURIComponent(o.nodeValue));
+    const hrefs = arr2.map((o) => o.nodeValue);
+    tocHrefs = hrefs.map((href) => decodeURIComponent(href));
+    if (getTocPositions) tocPositions = getTocPositions(hrefs);
     // console.log(arr2.length, JSON.stringify(tocHrefs, null, 4));
   }
 
@@ -133,6 +193,7 @@ function parseNavDoc(fullpath, epubDir) {
     src: path.relative(epubDir, fullpath),
     pageListHrefs,
     tocHrefs,
+    tocPositions,
     tocHTML,
     hasPageList,
   };
@@ -376,6 +437,7 @@ EpubParser.prototype.parseData = function(packageDocPath, epubDir, rootReal, roo
     return item ? [item] : [];
   };
 
+  const tocSpine = [];
   var spineContainsNavDoc = undefined;
   const spineItemIdrefs = select('/opf:package/opf:spine/opf:itemref/@idref', doc);
   spineItemIdrefs.forEach((idref) => {
@@ -402,6 +464,7 @@ EpubParser.prototype.parseData = function(packageDocPath, epubDir, rootReal, roo
 
         spineItem.archivePath = path.relative(epubDir, spineItem.filepath);
         this.contentDocs.push(spineItem);
+        tocSpine.push(spineItem);
 
         if (!spineContainsNavDoc) {
           const props = (manifestItem[0].getAttribute('properties')||'').trim().replace(/\s\s+/g, ' ').split(' ');
@@ -423,9 +486,12 @@ EpubParser.prototype.parseData = function(packageDocPath, epubDir, rootReal, roo
           spineItem.mediaOverlay.smilRefs = this.parseSmilRefs(spineItem.mediaOverlay.smilFilePath, rootLexical);
         }
 
-      } else if (!this.hasSVGContentDocuments && 'image/svg+xml' === contentType) {
-        winston.warn('The SVG Content Documents in this EPUB will be ignored.');
-        this.hasSVGContentDocuments = true;
+      } else if ('image/svg+xml' === contentType) {
+        if (!this.hasSVGContentDocuments) {
+          winston.warn('The SVG Content Documents in this EPUB will be ignored.');
+          this.hasSVGContentDocuments = true;
+        }
+        tocSpine.push({ svgHref: manifestItem[0].getAttribute('href') });
       }
     }
   });
@@ -439,7 +505,10 @@ EpubParser.prototype.parseData = function(packageDocPath, epubDir, rootReal, roo
     if (!navDocFullPath) {
       throw new Error(`Invalid navigation document path "${navDocPath}" in package document.`);
     }
-    this.navDoc = parseNavDoc(navDocFullPath, epubDir);
+    const getTocPositions = this.hasSVGContentDocuments
+      ? (hrefs) => findTocPositions(hrefs, navDocFullPath, tocSpine, path.dirname(packageDocPath), rootReal, rootLexical)
+      : undefined;
+    this.navDoc = parseNavDoc(navDocFullPath, epubDir, getTocPositions);
 
     this.navDoc.relpath = navDocPath;
     this.navDoc.filepath = navDocFullPath;
