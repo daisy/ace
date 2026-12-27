@@ -605,6 +605,12 @@ font-size: 90%;
   // keep a flat list of the violations in memory for table filtering
   var violations = {{#violationsJson}}{{/violationsJson}}
 
+  // The option values are filter keys; their labels are already in the report language.
+  var impactLabels = new Map();
+  $('#filters select[name="impact"] option').each(function() {
+    impactLabels.set(this.value, this.text);
+  });
+
   // update the contents of the table to reflec the filtering
   function updateTableContents(violationSubset) {
     // anything else is 'other'
@@ -640,7 +646,9 @@ font-size: 90%;
     violationSubset.forEach(function(violation) {
 
       var tr = $("<tr></tr>");
-      var tdImpact = $("<td><span class='" + violation["impact"] + "'>" + violation["impact"] + "</span></td>");
+      const impactKey = String(violation.impact);
+      const impactLabel = impactLabels.get(violation.impact) ?? impactKey;
+      var tdImpact = $("<td>").append($("<span>").addClass(impactKey).text(impactLabel));
       var tdRuleset = $("<td><span class='ruleset'>" + rulesetTagLabels[violation["applicableRulesetTag"]] + "</span></td>");
       var tdLocation = $("<td><em>\"" + violation["fileTitle"] + "\"</em><br/><br/><code class='location'>" + violation["location"] + "</code></td>");
       if (violation.html) {
