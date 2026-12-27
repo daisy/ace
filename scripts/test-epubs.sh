@@ -67,6 +67,10 @@ while IFS= read -r -d '' fullpath; do
         echo "====== SKIP: [$filename]"
     else
       run_headless "$filename" "$fullpath" || { echo "fail?"; exit 1; }
+      
+rm -rf ./CompareAxeRunners/*/*/report-html-files
+rm -rf ./CompareAxeRunners/*/*/report.html
+rm -rf ./CompareAxeRunners/*/*/data
     fi
 done < <(find "$EPUB_DIR" -type f -name '*.epub' -print0 | sort -z)
 
