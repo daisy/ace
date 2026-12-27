@@ -48,14 +48,25 @@ The outlines are intended to assist with manual checking. They represent extract
 
 ## Images
 
-This table contains each image in the EPUB and information about it. The table columns are:
+This table lists the images extracted from the EPUB and their metadata. The table columns are:
 
-* `Image`: the image itself
-* `alt attribute`: the contents of the `alt` attribute
+* `Image`: a preview for file-backed images, or a no-preview label for inline SVG images
+* `alt attribute` / SVG label: the contents of the `alt` attribute, or the label extracted from the inline SVG
 * `aria-describedby`: the contents of the element referenced by the `aria-describedby` attribute
 * `aria-details`: the contents of the element referenced by the `aria-details` attribute
 * `Associated figcaption`: the `figcaption` for this image
 * `Location`: location in the EPUB of this image
 * `Role`: the image's `role` attribute value(s)
+
+For manual inspection, the inline SVG inventory keeps otherwise qualifying
+top-level SVGs regardless of CSS visibility, `inert`, a closed disclosure,
+or `hidden="until-found"` (which can be revealed), but excludes SVGs marked
+`none` or `presentation`, SVGs in `aria-hidden="true"` or ordinary HTML
+`hidden` subtrees, and SVGs that embed images or HTML. A qualifying SVG
+has an explicit `img` role or a label and has no file preview. Its label
+uses the text alternatives of its `aria-labelledby` references (including
+referenced images' alt text), then `aria-label`, then its SVG title. This is
+Ace's selection for the inventory, not a view of the current accessibility
+tree or an automated accessibility finding.
 
 Please refer to the [images topic](http://kb.daisy.org/publishing/docs/html/images.html) in the Accessible Publishing Knowledge Base for guidance on image accessibility techniques and examples.

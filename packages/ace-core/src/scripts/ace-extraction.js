@@ -15,6 +15,7 @@ ace.createReport = function(report) {
     report.data = report.data || {};
     const skipExpensive = !!window.__skipExpensiveContentExtractions__; // configured from host bootstrapper page (checker-chromium) can be undefined
     reportData('images', skipExpensive ? [] : ace.getImages());
+    reportData('inline-svg-images', skipExpensive ? [] : ace.getInlineSVGImages());
     reportData('audios', skipExpensive ? [] : ace.getAudios());
     reportData('videos', skipExpensive ? [] : ace.getVideos());
     reportData('canvases', ace.getCanvases());
@@ -303,6 +304,84 @@ ace.getImages = function() {
     }
   }
 
+  return images;
+}
+
+ace.getInlineSVGImages = function() {
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const htmlNS = 'http://www.w3.org/1999/xhtml';
+  const images = [];
+  const normalize = (text) => (text || '').replace(/\s+/g, ' ').trim();
+  const referenceText = (svg, attr) => {
+    const ids = normalize(svg.getAttribute(attr)).split(' ').filter(Boolean);
+    return normalize(Array.from(new Set(ids), (id) => {
+      const target = document.getElementById(id);
+      return target ? target.textContent : '';
+    }).join(' '));
+  };
+  const isExplicitlyHidden = (element) => {
+    if (element.getAttribute('aria-hidden') === 'true') return true;
+    if (element.namespaceURI !== htmlNS) return false;
+    const hidden = element.getAttribute('hidden');
+    // Unlike ordinary hidden content, until-found content can be revealed by navigation.
+    return hidden !== null && hidden.toLowerCase() !== 'until-found';
+  };
+
+  // axe.run has released its tree before report extraction. Only rebuild it
+  // when an SVG actually needs its referenced text alternatives resolved.
+  let hasLabelTree = false;
+  const labelledByText = (svg) => {
+    if (!svg.getAttribute('aria-labelledby')) return '';
+    if (!hasLabelTree) {
+      window.axe.setup(document);
+      hasLabelTree = true;
+    }
+    return normalize(window.axe.commons.aria.arialabelledbyText(svg));
+  };
+
+  const addImage = (svg) => {
+    const role = normalize(svg.getAttribute('role'));
+    const firstRole = role.split(' ')[0];
+    if (firstRole === 'presentation' || firstRole === 'none' || isExplicitlyHidden(svg)) return;
+    // Leave SVGs with embedded resources to the existing image handling.
+    if (svg.getElementsByTagNameNS(svgNS, 'image').length
+      || svg.getElementsByTagNameNS(svgNS, 'foreignObject').length) return;
+
+    let figure;
+    let excluded = false;
+    for (let el = svg.parentElement; el; el = el.parentElement) {
+      if (isExplicitlyHidden(el) || (el.namespaceURI === svgNS && el.localName === 'svg')) {
+        excluded = true;
+        break;
+      }
+      if (!figure && el.namespaceURI === htmlNS && el.localName === 'figure') figure = el;
+    }
+    if (excluded) return;
+
+    const title = Array.from(svg.children).find((child) =>
+      child.namespaceURI === svgNS && child.localName === 'title');
+    const name = labelledByText(svg)
+      || normalize(svg.getAttribute('aria-label'))
+      || normalize(title && title.textContent);
+    if (!name && firstRole !== 'img') return;
+
+    const figcaption = figure && Array.from(figure.children).find((child) =>
+      child.namespaceURI === htmlNS && child.localName === 'figcaption');
+    images.push({
+      name: name || undefined,
+      role: role || undefined,
+      describedby: referenceText(svg, 'aria-describedby') || undefined,
+      details: referenceText(svg, 'aria-details') || undefined,
+      figcaption: normalize(figcaption && figcaption.textContent) || undefined,
+      cfi: window.daisy.epub.createCFI(svg),
+    });
+  };
+
+  try {
+    for (const svg of document.body.getElementsByTagNameNS(svgNS, 'svg')) addImage(svg);
+  } finally {
+    if (hasLabelTree) window.axe.teardown();
+  }
   return images;
 }
 

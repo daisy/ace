@@ -501,13 +501,13 @@ font-size: 90%;
   <!-- IMAGES TAB -->
   <div id="images" role="tabpanel">
       <h2>{{#localize "images"}}{{/localize}}</h2>
-      {{#if data.images}}
+      {{#if imageInventory.length}}
         <table  id="image-table" class="table table-striped table-bordered">
           <caption>{{#localize "imagescaption"}}{{/localize}}</caption>
           <thead class="thead-inverse">
              <tr>
                 <th>{{#localize "image"}}{{/localize}}</th>
-                <th><code>alt</code>
+                <th><code>alt</code>{{#if data.inline-svg-images}} / {{#localize "svglabel"}}{{/localize}}{{/if}}
                 </th>
                 <th><code>aria-describedby</code>
                 </th>
@@ -519,15 +519,21 @@ font-size: 90%;
              </tr>
           </thead>
           <tbody>
-              {{#each data.images}}
+              {{#each imageInventory}}
                 <tr>
                   <td class="image">
-                    <a href="data/{{#encodeURI src}}{{/encodeURI}}">
-                      <img src = "data/{{#encodeURI src}}{{/encodeURI}}"/>
-                    </a>
+                    {{#if inlineSVG}}
+                      {{#localize "inlinesvgnopreview"}}{{/localize}}
+                    {{else}}
+                      <a href="data/{{#encodeURI src}}{{/encodeURI}}">
+                        <img src = "data/{{#encodeURI src}}{{/encodeURI}}"/>
+                      </a>
+                    {{/if}}
                   </td>
 
-                  {{#if alt}}
+                  {{#if name}}
+                    <td>{{name}}</td>
+                  {{else if alt}}
                     <td>{{alt}}</td>
                   {{else}}
                     <td class="missing">{{#localize "na"}}{{/localize}}</td>

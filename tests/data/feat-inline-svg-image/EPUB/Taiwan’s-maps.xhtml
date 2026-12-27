@@ -1,0 +1,98 @@
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:vec="http://www.w3.org/2000/svg" xml:lang="en">
+  <head>
+    <title>Maps of Taiwan</title>
+    <style>@media (min-width: 600px) { .wide-hide { display: none; } }</style>
+  </head>
+  <body>
+    <h1>Maps of Taiwan</h1>
+    <p id="map-key"><img id="png" src="pixel.png" alt="Taiwan’s terrain"/></p>
+    <img id="external-svg" src="glyph.svg" alt="External vector image"/>
+    <img id="decorative-img" src="pixel.png" alt="" role="presentation"/>
+    <svg xmlns="http://www.w3.org/2000/svg" id="wrapper" role="img" title="Wrapped image" viewBox="0 0 20 10">
+      <image href="pixel.png" width="20" height="10"/>
+    </svg>
+    <figure>
+      <svg xmlns="http://www.w3.org/2000/svg" id="map" role="img"
+           aria-labelledby="map-label map-unit" aria-label="Should not override the referenced labels"
+           aria-describedby="map-description" viewBox="0 0 20 10">
+        <title>Should not override the referenced labels</title>
+        <path d="M0 0L12 0L4 9Z"/>
+        <svg id="nested-vector" role="img" aria-label="Island detail"><circle cx="5" cy="3" r="2"/></svg>
+      </svg>
+      <figcaption>Figure 1: elevation &lt; 2 m &amp; coastal waters</figcaption>
+    </figure>
+    <p id="map-label">Elevation &lt; 1</p>
+    <p id="map-unit">m &amp; coastal areas</p>
+    <p id="map-description">Island outline</p>
+    <vec:svg id="title-only" viewBox="0 0 20 10">
+      <vec:title>Reading volume</vec:title>
+      <vec:path d="M0 0L12 0L4 9Z"/>
+    </vec:svg>
+    <svg xmlns="http://www.w3.org/2000/svg" id="aria-label" role="img" aria-labelledby="missing-label"
+         aria-label="Chapter progress" viewBox="0 0 20 10">
+      <title>Should not override aria-label</title>
+      <path d="M0 0L12 0L4 9Z"/>
+    </svg>
+    <svg xmlns="http://www.w3.org/2000/svg" id="role-only" role="img" viewBox="0 0 20 10">
+      <path d="M0 0L12 0L4 9Z"/>
+    </svg>
+    <div aria-hidden="true">
+      <svg xmlns="http://www.w3.org/2000/svg" id="hidden-ancestor" role="img"
+           aria-hidden="false" aria-label="Hidden ancestor"><path d="M0 0L12 0L4 9Z"/></svg>
+    </div>
+    <div hidden="">
+      <svg xmlns="http://www.w3.org/2000/svg" id="hidden-html" role="img"
+           aria-label="Ancestor hidden with the HTML hidden attribute"><path d="M0 0L12 0L4 9Z"/></svg>
+    </div>
+    <svg xmlns="http://www.w3.org/2000/svg" id="hidden-self" aria-hidden="true" role="img"
+         aria-label="Hidden icon"><path d="M0 0L12 0L4 9Z"/></svg>
+    <svg xmlns="http://www.w3.org/2000/svg" id="presentation" role="presentation">
+      <title>Decorative title</title><path d="M0 0L12 0L4 9Z"/>
+    </svg>
+    <svg xmlns="http://www.w3.org/2000/svg" id="none" role="none">
+      <title>Another decorative title</title><path d="M0 0L12 0L4 9Z"/>
+    </svg>
+    <svg xmlns="http://www.w3.org/2000/svg" id="unmarked"><path d="M0 0L12 0L4 9Z"/></svg>
+    <svg xmlns="http://www.w3.org/2000/svg" id="mixed" role="img" aria-label="Vector and raster image" viewBox="0 0 20 10">
+      <path d="M0 0L12 0L4 9Z"/>
+      <image width="20" height="10" href="pixel.png"/>
+    </svg>
+    <section class="wide-hide">
+      <img id="css-file" src="pixel.png" alt="Layout control image"/>
+      <svg xmlns="http://www.w3.org/2000/svg" id="css-vector" role="img"
+           aria-label="Layout-dependent image" viewBox="0 0 20 10"><path d="M0 0L12 0L4 9Z"/></svg>
+    </section>
+    <div inert="">
+      <img id="inert-file" src="pixel.png" alt="Inert raster image"/>
+      <svg xmlns="http://www.w3.org/2000/svg" id="inert-vector" role="img"
+           aria-label="Inert vector image" viewBox="0 0 20 10"><path d="M0 0L12 0L4 9Z"/></svg>
+    </div>
+    <details id="closed-details">
+      <summary>More information
+        <svg xmlns="http://www.w3.org/2000/svg" id="summary-vector" role="img"
+             aria-label="Summary image" viewBox="0 0 20 10"><path d="M0 0L12 0L4 9Z"/></svg>
+      </summary>
+      <img id="closed-file" src="pixel.png" alt="Collapsed raster image"/>
+      <svg xmlns="http://www.w3.org/2000/svg" id="closed-vector" role="img"
+           aria-label="Collapsed vector image" viewBox="0 0 20 10"><path d="M0 0L12 0L4 9Z"/></svg>
+    </details>
+    <details open="">
+      <summary>Expanded information</summary>
+      <svg xmlns="http://www.w3.org/2000/svg" id="open-vector" role="img"
+           aria-label="Expanded vector image" viewBox="0 0 20 10"><path d="M0 0L12 0L4 9Z"/></svg>
+    </details>
+    <div hidden="UNTIL-FOUND">
+      <p>Information available through search</p>
+      <svg xmlns="http://www.w3.org/2000/svg" id="findable-vector" role="img"
+           aria-label="Searchable vector image" viewBox="0 0 20 10"><path d="M0 0L12 0L4 9Z"/></svg>
+      <svg xmlns="http://www.w3.org/2000/svg" id="findable-but-aria-hidden" role="img" aria-hidden="true"
+           aria-label="Vector image explicitly hidden by the author"><path d="M0 0L12 0L4 9Z"/></svg>
+    </div>
+    <svg xmlns="http://www.w3.org/2000/svg" id="label-from-image" role="img" aria-labelledby="map-key">
+      <circle r="2"/>
+    </svg>
+    <svg xmlns="http://www.w3.org/2000/svg" id="label-before-title" role="img" aria-labelledby="map-key">
+      <title>Old title</title><circle r="2"/>
+    </svg>
+  </body>
+</html>
