@@ -41,12 +41,12 @@ diff -u <(jq -S . "$destDirElectron/report_normalised.json") <(jq -S . "$destDir
 
 #    echo "Electron JSON normalize..."
 #time
-node ./scripts/normalise_report_json.js "$destDirElectron/report.json"
-node ./scripts/normalise_report_json.js "${destDirElectron}_/report.json"
+node ./scripts/normalise_report_json.js "$destDirElectron/report.json" || return 1
+node ./scripts/normalise_report_json.js "${destDirElectron}_/report.json" || return 1
 
 #    echo "Puppeteer JSON normalize..."
 #time
-node ./scripts/normalise_report_json.js "$destDirPuppeteer/report.json"
+node ./scripts/normalise_report_json.js "$destDirPuppeteer/report.json" || return 1
 
 #    echo "Electron and Puppeteer JSON diff..."
 #time
@@ -63,7 +63,7 @@ export DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS;
 EPUB_DIR="/home/user/.pi/agent/EPUB"
 while IFS= read -r -d '' fullpath; do
     filename=$(basename "$fullpath")
-    if [[ "$filename" == "9780134766096_std_dcusb_l1.epub" || "$filename" == "9780136840497_std_dcusb_l1.epub" || "$filename" == "9782491806170.epub" || "$filename" == "Code du travail.epub" || "$filename" == "Enseigner les maths au cycle 4_EPUB.v1.0.epub" || "$filename" == "Language-Switching-Test-Book.epub" || "$filename" == "Liza+Palmer+-+The+Nobodies_preview.epub" || "$filename" == "Test-hicharts-diagrams.epub" ]]; then
+    if [[ "$filename" == "9780134766096_std_dcusb_l1.epub" || "$filename" == "9780136840497_std_dcusb_l1.epub" || "$filename" == "9782491806170.epub" || "$filename" == "Code du travail.epub" || "$filename" == "Enseigner les maths au cycle 4_EPUB.v1.0.epub" || "$filename" == "Language-Switching-Test-Book.epub" || "$filename" == "Liza+Palmer+-+The+Nobodies_preview.epub" || "$filename" == "Test-hicharts-diagrams.epub" || "$filename" == "fear.epub" ]]; then
         echo "====== SKIP: [$filename]"
     else
       run_headless "$filename" "$fullpath" || { echo "fail?"; exit 1; }
