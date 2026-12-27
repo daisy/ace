@@ -36,10 +36,10 @@ diff -u <(jq -S . "$destDirElectron/report_normalised.json") <(jq -S . "$destDir
             fi
         fi
     fi
-  env -u DISPLAY -u HTTP_PROXY -u HTTPS_PROXY -u NODE_OPTIONS -u NODE_USE_ENV_PROXY -u CA_CRT -u SSL_CERT_FILE -u NODE_EXTRA_CA_CERTS \
-    XDG_CACHE_HOME="$XDG_CACHE_HOME" FONTCONFIG_FILE="$FONTCONFIG_FILE" \
-    dbus-run-session --dbus-daemon="$DBUS_DAEMON" -- \
-    sh -c 'export DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS; export ACE_PERF=1; export DAISY_ACE_TELEMETRY=0; export AXE_SKIP_COLOR_CONTRAST=1; echo "Electron:"; xvfb-run --auto-servernum node ./packages/ace/bin/ace-electron.js -T 5000 -l en -f -V -o "$3" "$2"; echo "Electron JS:"; xvfb-run --auto-servernum node ../master/packages/ace/bin/ace-electron.js -T 5000 -l en -f -V -o "${3}_" "$2"; echo "Puppeteer:"; xvfb-run --auto-servernum node ./packages/ace/bin/ace-puppeteer.js -T 5000 -l en -f -V -o "$4" "$2"' _ "$1" "$2" "$destDirElectron" "$destDirPuppeteer"
+  
+#env -u DISPLAY -u HTTP_PROXY -u HTTPS_PROXY -u NODE_OPTIONS -u NODE_USE_ENV_PROXY -u CA_CRT -u SSL_CERT_FILE -u NODE_EXTRA_CA_CERTS XDG_CACHE_HOME="$XDG_CACHE_HOME" FONTCONFIG_FILE="$FONTCONFIG_FILE" dbus-run-session --dbus-daemon="$DBUS_DAEMON" -- sh -c 'export DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS; export ACE_PERF=1; export DAISY_ACE_TELEMETRY=0; export AXE_SKIP_COLOR_CONTRAST=1; echo "Electron:"; xvfb-run --auto-servernum node ./packages/ace/bin/ace-electron.js -T 5000 -l en -f -V -o "$3" "$2"; echo "Electron JS:"; xvfb-run --auto-servernum node ../master/packages/ace/bin/ace-electron.js -T 5000 -l en -f -V -o "${3}_" "$2"; echo "Puppeteer:"; xvfb-run --auto-servernum node ./packages/ace/bin/ace-puppeteer.js -T 5000 -l en -f -V -o "$4" "$2"' _ "$1" "$2" "$destDirElectron" "$destDirPuppeteer"
+  
+env -u DISPLAY -u HTTP_PROXY -u HTTPS_PROXY -u NODE_OPTIONS -u NODE_USE_ENV_PROXY -u CA_CRT -u SSL_CERT_FILE -u NODE_EXTRA_CA_CERTS XDG_CACHE_HOME="$XDG_CACHE_HOME" FONTCONFIG_FILE="$FONTCONFIG_FILE" xvfb-run --auto-servernum dbus-run-session --dbus-daemon="$DBUS_DAEMON" -- sh -c 'export DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS; export ACE_PERF=1; export DAISY_ACE_TELEMETRY=0; export AXE_SKIP_COLOR_CONTRAST=1; echo "Electron:"; node ./packages/ace/bin/ace-electron.js -T 5000 -l en -f -V -o "$3" "$2"; echo "Electron JS:"; node ../master/packages/ace/bin/ace-electron.js -T 5000 -l en -f -V -o "${3}_" "$2"; echo "Puppeteer:"; node ./packages/ace/bin/ace-puppeteer.js -T 5000 -l en -f -V -o "$4" "$2"' _ "$1" "$2" "$destDirElectron" "$destDirPuppeteer"
 
 #    echo "Electron JSON normalize..."
 #time
