@@ -73,6 +73,11 @@ async function checkSingle(spineItem, epub, lang, doNotReportMedia, axeRunner) {
     }
 
     const scriptContents = [];
+    
+    if (process.env.AXE_SKIP_COLOR_CONTRAST) {
+      scriptContents.push(`window.__skipColorContrast__=true;`);
+    }
+
     let localePath = "";
     try {
       winston.debug(`- Axe locale: [${lang}]`);
