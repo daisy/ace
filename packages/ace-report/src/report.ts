@@ -97,11 +97,13 @@ function headingsToOutline(headings: Heading[]): string {
       }
     } else if (hx.level > level) {
       for (let i = level + 1; i < hx.level; i += 1) {
-        result.push(`<li><span class="toc-h${hx.level}">`, headingOutlineText(hx), '</span>');
+        result.push(
+          `<ul><li><span class="toc-missing">${localizer.localize('missingheading', { i, interpolation: { escapeValue: false } })}</span>`,
+        );
       }
       result.push('<ul>');
     }
-    result.push(`<li><span class="toc-h${hx.level}">`, hx.html, '</span>');
+    result.push(`<li><span class="toc-h${hx.level}">`, headingOutlineText(hx), '</span>');
     level = hx.level;
   }
   for (let i = level; i > 0; i -= 1) {

@@ -15,6 +15,7 @@
     ".agents",
     ".claude",
     "packages/ace-report/src/report-template.handlebars",
-    "packages/ace-report/src/report-template-assets/**"
+    "packages/ace-report/src/report-template-assets/**",
+    "CompareAxeRunners"
   ]
 }
