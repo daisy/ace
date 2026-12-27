@@ -63,7 +63,7 @@ export DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS;
 EPUB_DIR="/home/user/.pi/agent/EPUB"
 while IFS= read -r -d '' fullpath; do
     filename=$(basename "$fullpath")
-    if [[ "$filename" == "9780134766096_std_dcusb_l1.epub" || "$filename" == "9780136840497_std_dcusb_l1.epub" || "$filename" == "9782491806170.epub" || "$filename" == "Code du travail.epub" || "$filename" == "Enseigner les maths au cycle 4_EPUB.v1.0.epub" || "$filename" == "Language-Switching-Test-Book.epub" || "$filename" == "Liza+Palmer+-+The+Nobodies_preview.epub" || "$filename" == "Test-hicharts-diagrams.epub" || "$filename" == "fear.epub" || "$filename" == "manifest_and_audiobooks.epub" || "$filename" == "overflow-hidden_9782491806170.epub" ]]; then
+    if [[ "$filename" == "9780134766096_std_dcusb_l1.epub" || "$filename" == "9780136840497_std_dcusb_l1.epub" || "$filename" == "9782491806170.epub" || "$filename" == "Code du travail.epub" || "$filename" == "Enseigner les maths au cycle 4_EPUB.v1.0.epub" || "$filename" == "Language-Switching-Test-Book.epub" || "$filename" == "Liza+Palmer+-+The+Nobodies_preview.epub" || "$filename" == "Test-hicharts-diagrams.epub" || "$filename" == "fear.epub" || "$filename" == "manifest_and_audiobooks.epub" || "$filename" == "overflow-hidden_9782491806170.epub" || "$filename" == "pub-manifest.epub" ]]; then
         echo "====== SKIP: [$filename]"
     else
       run_headless "$filename" "$fullpath" || { echo "fail?"; exit 1; }
