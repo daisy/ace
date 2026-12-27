@@ -31,7 +31,7 @@ const NAV = '<?xml version="1.0" encoding="UTF-8"?>\n'
   + '<head><title>Contents</title></head><body><nav epub:type="toc"><ol>'
   + '<li><a href="c1.xhtml">One</a></li></ol></nav></body></html>';
 
-function makeEpub(manifest, spine, files) {
+function makeEpub(manifest, spine, files, metadata = '') {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ace-epub-parse-'));
   dirs.push(root);
   write(root, 'META-INF/container.xml',
@@ -42,11 +42,50 @@ function makeEpub(manifest, spine, files) {
     + '<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid">'
     + '<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">'
     + '<dc:identifier id="uid">urn:uuid:00000000-0000-0000-0000-000000000000</dc:identifier>'
-    + '<dc:title>Synthetic</dc:title><dc:language>en</dc:language></metadata>'
+    + '<dc:title>Synthetic</dc:title><dc:language>en</dc:language>'
+    + metadata + '</metadata>'
     + `<manifest>${manifest.join('')}</manifest><spine>${spine.join('')}</spine></package>`);
   Object.keys(files).forEach((relpath) => write(root, `OEBPS/${relpath}`, files[relpath]));
   return root;
 }
+
+describe('EPUB 3 pagination source', () => {
+  const sources = '<dc:source id="print">Print edition</dc:source>'
+    + '<dc:source id="audio">Audio edition</dc:source>';
+
+  async function parseSources(metadata) {
+    const root = makeEpub(
+      ['<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>',
+        '<item id="c1" href="c1.xhtml" media-type="application/xhtml+xml"/>'],
+      ['<itemref idref="c1"/>'],
+      { 'nav.xhtml': NAV, 'c1.xhtml': xhtml('One', []) },
+      sources + metadata);
+
+    const parser = new EpubParser();
+    await parser.parse(root);
+    return parser.metadata['dc:source'];
+  }
+
+  test('selects the refined source even when another source follows', async () => {
+    const source = await parseSources('<meta property="source-of" refines="#print">pagination</meta>');
+    expect(source).toBe('Print edition');
+  });
+
+  test('allows indentation around the pagination value', async () => {
+    const source = await parseSources('<meta property="source-of" refines="#print">\n  pagination\n</meta>');
+    expect(source).toBe('Print edition');
+  });
+
+  test('does not substitute an unrelated source for a missing target', async () => {
+    const source = await parseSources('<meta property="source-of" refines="#missing">pagination</meta>');
+    expect(source).toBeUndefined();
+  });
+
+  test('keeps the EPUB Accessibility 1.0 fallback without a refinement', async () => {
+    const source = await parseSources('<meta property="dcterms:conformsTo">http://www.idpf.org/epub/a11y/accessibility-20170105.html#wcag-aa</meta>');
+    expect(source).toBe('Audio edition');
+  });
+});
 
 describe('EpubParser spine and manifest lookup', () => {
   test('resolves spine items through the manifest, in spine order', async () => {
