@@ -208,6 +208,7 @@ app.whenReady().then(async () => {
 
 function loadUrl(browserWindow) {
     browserWindow.ace__loadUrlPending = undefined;
+    browserWindow.ace__loadRetried = false;
 
     if (LOG_DEBUG) console.log(`${ACE_LOG_PREFIX} axeRunner LOAD URL ... ${browserWindow.ace__currentUrlOriginal} => ${rootUrl}${browserWindow.ace__currentUrl}`);
 
@@ -273,14 +274,18 @@ function loadUrl(browserWindow) {
             });
         } else {
 
-            if (!browserWindow.ace__TIME_executeJavaScript) {
+            // Retry only once: a document that is always slow would otherwise never get the time to finish loading.
+            if (!browserWindow.ace__TIME_executeJavaScript && !browserWindow.ace__loadRetried) {
                 if (LOG_DEBUG) console.log(`${ACE_LOG_PREFIX} axeRunner ${MILLISECONDS_TIMEOUT_INITIAL}ms timeout [[RELOAD]] (${timeElapsed1[0]} seconds + ${timeElapsed1[1]} nanoseconds) (${timeElapsed2[0]} seconds + ${timeElapsed2[1]} nanoseconds) ${browserWindow.ace__currentUrlOriginal} => ${rootUrl}${browserWindow.ace__currentUrl}`);
 
                 browserWindow.ace__TIME_loadURL_ELLAPSED = undefined;
                 browserWindow.ace__TIME_loadURL = process.hrtime();
                 browserWindow.ace__TIME_executeJavaScript = 0;
+                browserWindow.ace__loadRetried = true;
                 try {
-                    browserWindow.webContents.reload();
+                    // Not webContents.reload(): until the current document starts to display,
+                    // that would load the previous document of this pool window instead.
+                    browserWindow.loadURL(uareel, options);
                 } catch (ex) {
                     if (LOG_DEBUG) console.log(`${ACE_LOG_PREFIX} axeRunner failed [[RELOAD]] ${browserWindow.ace__currentUrlOriginal} => ${rootUrl}${browserWindow.ace__currentUrl}`);
                     // TODO: a better way to detect stale Electron BrowserWindows?
@@ -663,6 +668,13 @@ function axeRunnerInit(eventEmmitter, CONCURRENT_INSTANCES) {
                     return;
                 }
 
+                if (errorCode == -3 && browserWindow.ace__loadRetried) { // ERR_ABORTED, caused by our own retry
+                    if (LOG_DEBUG) console.log(`${ACE_LOG_PREFIX} axeRunner ERR_ABORTED by retry (ignore) ${browserWindow.ace__poolIndex} ${browserWindow.ace__currentUrlOriginal} --- ${browserWindow.ace__currentUrl}`);
+                    return;
+                }
+
+                browserWindow.webContents.removeListener("did-fail-load", didFailLoadHandler);
+
                 if (browserWindow.ace__replySent) {
                     if (LOG_DEBUG) console.log(`${ACE_LOG_PREFIX} axeRunner WAS TIMEOUT! ${browserWindow.ace__poolIndex} ${browserWindow.ace__currentUrlOriginal} --- ${browserWindow.ace__currentUrl}`);
                     return;
@@ -679,7 +691,7 @@ function axeRunnerInit(eventEmmitter, CONCURRENT_INSTANCES) {
                     url: browserWindow.ace__currentUrlOriginal
                 });
             };
-            browserWindow.webContents.once("did-fail-load", didFailLoadHandler);
+            browserWindow.webContents.on("did-fail-load", didFailLoadHandler); // not once(), because some failures are ignored
             // browserWindow.webContents.once("dom-ready", () => { // occurs early
             //     if (LOG_DEBUG) console.log(`${ACE_LOG_PREFIX} axeRunner dom-ready ${browserWindow.ace__poolIndex} ${browserWindow.ace__currentUrlOriginal} --- ${browserWindow.ace__currentUrl}`);
             // });
