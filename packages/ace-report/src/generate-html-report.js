@@ -228,7 +228,10 @@ module.exports = function generateHtmlReport(reportData) {
     
     const content = fs.readFileSync(path.join(__dirname, "./report-template.handlebars")).toString();
     var template = handlebars.compile(content);
-    var result = template(reportData);
+    var result = template({
+      ...reportData,
+      hasMetadataViolations: violationFilters.rule.some(rule => /^metadata-/.test(rule)),
+    });
     resolve(result);
   });
 
