@@ -375,9 +375,12 @@ font-size: 90%;
           <option value="all" selected>{{#localize "all"}}{{/localize}}</option>
           {{#violationFilter "ruleset"}}{{/violationFilter}}
         </select>
-        <span class="filter-label">{{#localize "rule"}}{{/localize}}</span>
-        <select name="rule" aria-label="rule">
+        <span class="filter-label" id="rule-filter-label">{{#localize "rule"}}{{/localize}}</span>
+        <select name="rule" aria-labelledby="rule-filter-label">
           <option value="all" selected>{{#localize "all"}}{{/localize}}</option>
+          {{#if hasMetadataViolations}}
+          <option value="metadata-*">{{#localize "metadata"}}{{/localize}} ({{#localize "all"}}{{/localize}})</option>
+          {{/if}}
           {{#violationFilter "rule"}}{{/violationFilter}}
         </select>
         <span class="filter-label">{{#localize "file"}}{{/localize}}</span>
@@ -411,7 +414,11 @@ font-size: 90%;
     <div id="metadata" role="tabpanel">
       <h2>{{#localize "metadata"}}{{/localize}}</h2>
 
-      <p class="sectionnav">{{#localize "goto"}}{{/localize}} <a href="#all-metadata">{{#localize "allmetadata"}}{{/localize}}</a> | <a href="#a11y-metadata">{{#localize "a11ymetadata"}}{{/localize}}</a> </p>
+      <p class="sectionnav">{{#localize "goto"}}{{/localize}} <a href="#all-metadata">{{#localize "allmetadata"}}{{/localize}}</a> | <a href="#a11y-metadata">{{#localize "a11ymetadata"}}{{/localize}}</a>
+        {{#if hasMetadataViolations}}
+        | <a id="metadata-violations" href="#all-violations">{{#localize "violations"}}{{/localize}} ({{#localize "metadata"}}{{/localize}})</a>
+        {{/if}}
+      </p>
 
       <h3 id="all-metadata">{{#localize "allmetadata"}}{{/localize}}</h3>
       <table id="metadata-table" class="table table-bordered">
@@ -698,7 +705,8 @@ font-size: 90%;
     var filteredList = [];
     violations.forEach(function(item) {
       if (
-        (filters["rule"] == "all" || item["rule"] === filters["rule"])
+        (filters["rule"] == "all" || item["rule"] === filters["rule"]
+          || (filters["rule"] == "metadata-*" && /^metadata-/.test(item["rule"])))
         &&
         (filters["impact"] == "all" || item["impact"] === filters["impact"])
         &&
@@ -713,12 +721,11 @@ font-size: 90%;
     return filteredList;
   }
 
-  function resetFilters() {
-    $("#filters select").each(function(idx, elm) {
-      $(elm).children("option").each(function (idx, optElm) {
-        optElm.selected = optElm.value == "all";
-      });
-    });
+  function resetFilters(rule) {
+    $("#filters select").val("all");
+    if (rule) {
+      $('#filters select[name="rule"]').val(rule);
+    }
     filterSelected();
   }
 
@@ -757,6 +764,12 @@ font-size: 90%;
     //updateTableContents(violations, false);
     $('#violations-table').DataTable(dataTableInit);
     $('#filters > select').change(filterSelected);
+    $('#metadata-violations').on('click', function(event) {
+      event.preventDefault();
+      $('#nav-violations').tab('show');
+      resetFilters('metadata-*');
+      $('#filters select[name="rule"]').focus();
+    });
   });
 
   </script>
